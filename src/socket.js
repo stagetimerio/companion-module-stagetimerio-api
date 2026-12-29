@@ -12,6 +12,7 @@ import {
   createEmptyTimerState,
 } from './state.js'
 import { actionIdType } from './actions.js'
+import { userAgent } from './userAgent.js'
 
 /** @type {Socket | null} */
 let socket = null
@@ -86,6 +87,7 @@ export function socketStart (instance) {
       room_id: roomId,
       api_key: apiKey,
     },
+    extraHeaders: { 'User-Agent': userAgent },
     reconnectionDelayMax: 10000,
     // Enable cookie handling for sticky session support with load balancing
     withCredentials: true,

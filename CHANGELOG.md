@@ -1,6 +1,12 @@
 # Changelog
 
 
+## Unreleased
+
+Changes:
+- The module identifies itself to Stagetimer as `stagetimer-companion/<version>` in the `User-Agent` header.
+
+
 ## v2.9.0
 
 New features:
