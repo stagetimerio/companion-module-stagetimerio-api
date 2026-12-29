@@ -1,3 +1,5 @@
+import { userAgent } from './userAgent.js'
+
 // Custom error
 class NetworkError extends Error {
   get name () {
@@ -65,6 +67,7 @@ export class ApiClient {
       console.info('[API] Request:', path, 'API key:', this.apiKey ? 'present' : 'missing')
 
       const response = await fetch(url, {
+        headers: { 'User-Agent': userAgent },
         // Time out before the default Companion IPC action timeout
         signal: AbortSignal.timeout(4900),
       })
