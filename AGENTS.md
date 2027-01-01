@@ -40,6 +40,7 @@ ESLint is configured with:
 ### Communication Layer
 - **`src/api.js`** - HTTP RPC client for Stagetimer.io API v1. Sends actions with query parameters to `/v1/` endpoints.
 - **`src/socket.js`** - Socket.io client for real-time state updates. Connects to the Stagetimer.io WebSocket API and receives events like `playback_status`, `room`, `current_timer`, `next_timer`, `flash`, and `message`.
+- **`src/timingStream.js`** - Reads over/under from API v2 (`/v2/rooms/<id>/events?events=timing`, server-sent events). The API sends a timing only when our own calculation in `src/overUnder.js` would become wrong, so `state.js` computes the value four times a second. A server without v2 gives empty variables and no error.
 
 ### State Management (`src/state.js`)
 Central state store with update functions that:

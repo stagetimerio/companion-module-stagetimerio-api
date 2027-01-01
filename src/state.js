@@ -3,6 +3,7 @@ import { createTimeset, timerToStartDate, durationToMs, formatTimeDisplay } from
 import { formatTod } from './utils/formatTod.js'
 import { loadVariables, variableType } from './variables.js'
 import { buildCurrentFieldValues, buildNextFieldValues, formatFieldsJson } from './fieldVariables.js'
+import { computeOverUnder, formatOverUnder } from './overUnder.js'
 import { isLiveFreshStart } from './startSignal.js'
 import { timerAppearancesLabels } from './config.js'
 import { formatTimezone, formatTimeOfDay } from './timeutils/index.js'
@@ -24,6 +25,7 @@ function updateClock () {
   this.setVariableValues({
     [variableType.timeOfDay]: formatTod(new Date(), { timezone: roomTimezone, todFormat: roomTodFormat }),
   })
+  updateOverUnder.call(this)
 }
 
 /**
@@ -173,6 +175,8 @@ export const initialState = {
     lastSeenStart: 0,
     pending: null,
   },
+  timing: null,
+  over_under: null,
   message: {
     _id: '',
     showing: false,
@@ -193,6 +197,43 @@ export function updateConnectionState (isConnected) {
   instance.state.connection.isConnected = isConnected
   instance.setVariableValues({ [variableType.connected]: isConnected })
   instance.checkFeedbacks(feedbackType.isConnected)
+}
+
+/**
+ * @param {RoomTiming | null} timing - null = not known
+ * @this {ModuleInstance}
+ * @returns {void}
+ */
+export function updateTimingState (timing) {
+  this.state.timing = timing
+  updateOverUnder.call(this)
+}
+
+/**
+ * Runs four times a second. The time moves while a timer is over or in a pause, and the API does not send each second.
+ *
+ * @this {ModuleInstance}
+ * @returns {void}
+ */
+function updateOverUnder () {
+  const instance = this
+  const { timing } = instance.state
+  const { roomTimezone: timezone, roomTodFormat: todFormat } = instance.state.room
+  const previous = instance.state.over_under
+  const current = computeOverUnder(timing, Date.now() - (timing?.serverTimeDiff ?? 0))
+  const formatEnd = (end) => end ? formatTod(new Date(end), { timezone, todFormat }) : ''
+
+  instance.state.over_under = current
+
+  instance.setVariableValues({
+    [variableType.overUnder]: current ? formatOverUnder(current.ms) : '',
+    [variableType.overUnderAsMs]: current?.ms ?? '',
+    [variableType.overUnderState]: current?.state ?? '',
+    [variableType.plannedEnd]: formatEnd(timing?.planned_end),
+    [variableType.expectedEnd]: formatEnd(current?.expectedEnd ?? timing?.expected_end),
+  })
+
+  if (current?.state !== previous?.state) instance.checkFeedbacks(feedbackType.overUnder)
 }
 
 /**

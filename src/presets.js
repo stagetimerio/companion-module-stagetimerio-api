@@ -402,6 +402,22 @@ function generatePresets () {
         },
       },
       {
+        name: 'Over/under',
+        actionId: '',
+        style: {
+          size: 'auto',
+          text: `replaceAll($(stagetimer:${variableType.overUnder}), ' ', '\\n')`,
+          textExpression: true,
+          color: colors.white,
+          bgcolor: colors.black,
+        },
+        feedbacks: [
+          { feedbackId: feedbackType.overUnder, options: { state: 'over' }, style: { color: colors.red } },
+          { feedbackId: feedbackType.overUnder, options: { state: 'on_time' }, style: { color: colors.green } },
+          { feedbackId: feedbackType.overUnder, options: { state: 'under' }, style: { color: colors.green } },
+        ],
+      },
+      {
         name: 'Start flashing',
         actionId: actionIdType.start_flashing,
         actionOptions: {

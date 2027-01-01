@@ -1,9 +1,10 @@
 import { InstanceBase, runEntrypoint, InstanceStatus } from '@companion-module/base'
 import { UpgradeScripts } from './upgrades.js'
 import { initialConfig, validateConfig, configFields } from './config.js'
-import { initialState, updateConnectionState, updateMessageState, startClock, stopClock } from './state.js'
+import { initialState, updateConnectionState, updateMessageState, updateTimingState, startClock, stopClock } from './state.js'
 import { ApiClient } from './api.js'
 import { socketStart, socketStop } from './socket.js'
+import { timingStreamStart, timingStreamStop } from './timingStream.js'
 import { loadActions } from './actions.js'
 import { loadFeedbacks } from './feedbacks.js'
 import { loadVariables } from './variables.js'
@@ -70,7 +71,9 @@ export class ModuleInstance extends InstanceBase {
       // The API only emits a `message` event when a message is active, so seed
       // the message variables to keep them from showing up as undefined.
       updateMessageState.call(this)
+      updateTimingState.call(this, null)
       startClock.call(this)
+      timingStreamStart(this)
     } catch (error) {
       if(error instanceof Error) {
         throw new Error(`Failed to start. Error: ${error.message}`)
@@ -84,6 +87,7 @@ export class ModuleInstance extends InstanceBase {
 
   async destroy () {
     socketStop()
+    timingStreamStop()
     stopClock()
   }
 }

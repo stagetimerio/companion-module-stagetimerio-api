@@ -28,6 +28,13 @@ export const variableType = {
   running: 'running',
   lastStartedAt: 'lastStartedAt',
 
+  // Over/under
+  overUnder: 'overUnder',
+  overUnderAsMs: 'overUnderAsMs',
+  overUnderState: 'overUnderState',
+  plannedEnd: 'plannedEnd',
+  expectedEnd: 'expectedEnd',
+
   // Current Timer
   currentTimerId: 'currentTimerId',
   currentTimerName: 'currentTimerName',
@@ -100,6 +107,13 @@ const variables = [
   { variableId: variableType.currentTimerRemainingSeconds, name: 'Remaining time (seconds)' },
   { variableId: variableType.running, name: 'Timer running (true/false)' },
   { variableId: variableType.lastStartedAt, name: 'Last fresh timer start (Unix time in ms)' },
+
+  // Over/under
+  { variableId: variableType.overUnder, name: 'Over/under of the show, for example OVER 1m 30s' },
+  { variableId: variableType.overUnderAsMs, name: 'Over/under of the show (ms, negative = under)' },
+  { variableId: variableType.overUnderState, name: 'Over/under state (over, on_time or under)' },
+  { variableId: variableType.plannedEnd, name: 'Planned end of the show' },
+  { variableId: variableType.expectedEnd, name: 'Expected end of the show' },
 
   // Current Timer
   { variableId: variableType.currentTimerId, name: 'Current timer ID' },

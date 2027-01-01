@@ -38,7 +38,7 @@ There are multiple presets available for the most common actions, ready to drop 
 The presets are organized into categories:
 
 - **Transport**: Start/Stop, Start, Stop, Reset, Previous, Next, Jump back/forward, Add/Subtract time
-- **Viewer**: Time display, Wrap-up indicator, Timer appearance, Current timer, Speaker, Labels, Current/next group, Timezone, Time of day, Flash, Blackout, ON AIR
+- **Viewer**: Time display, Wrap-up indicator, Timer appearance, Current timer, Speaker, Labels, Current/next group, Timezone, Time of day, Over/under, Flash, Blackout, ON AIR
 - **Timer**: Reset, Start, Stop, Create specific timers
 - **Message**: Toggle, Toggle fullscreen, Show, Hide, Create messages
 
@@ -174,6 +174,15 @@ The time display is equal to the Stagetimer output, taking [timer appearance](ht
 
 A fresh start changes `lastStartedAt`. A resume after a pause does not change it. To run a button action at the moment a timer starts, make a Companion trigger with the event "On variable change" for `$(stagetimer:lastStartedAt)`. When the trigger runs, the current timer variables already show the timer that started, for example `$(stagetimer:currentTimerField.vt)`. The module ignores a start that is older than 2 seconds when it gets it, for example after a reconnect. This prevents a late cue.
 
+**Over/under**  
+How far the show is over or under its plan, the same number as in the Stagetimer controller. With End of Day markers, the numbers are for the current day. The over/under variables are empty before the first timer starts, and all of these variables are empty while there is no connection or the server has no API v2.
+
+- `$(stagetimer:overUnder)` - For example `OVER 1m 30s`, `UNDER 40s` or `ON TIME`
+- `$(stagetimer:overUnderAsMs)` - In milliseconds. Negative = under
+- `$(stagetimer:overUnderState)` - `over`, `on_time` or `under`, with the tolerance of the room
+- `$(stagetimer:plannedEnd)` - Planned end of the show
+- `$(stagetimer:expectedEnd)` - Expected end of the show at the moment
+
 **Current Timer**  
 The timer currently selected in the room. These variables are empty while no timer is selected.
 
@@ -249,6 +258,7 @@ The message currently showing on the viewer. These variables are empty while no 
 - Message showing
 - Playback running
 - Playback stopped
+- Show is over/under: choose over, on time or under. The tolerance of the room decides, as in the controller
 - Timer is over time
 - Timer is running and on time
 - Timer is showing red wrap-up warning

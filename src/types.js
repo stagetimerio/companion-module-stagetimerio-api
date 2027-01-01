@@ -116,7 +116,23 @@
  * @property {PlaybackState} playback_status
  * @property {TimerState} timer
  * @property {StartSignalState} start_signal
+ * @property {RoomTiming | null} timing
+ * @property {ReturnType<import('./overUnder.js').computeOverUnder>} over_under
  * @property {MessageState} message
+ */
+
+/**
+ * The `timing` event of API v2. All instants are in epoch ms.
+ *
+ * @typedef {object} RoomTiming
+ * @property {'ready' | 'live' | 'ended'} state
+ * @property {number | null} planned_end
+ * @property {number | null} expected_end
+ * @property {number | null} slips_from - from here, `expected_end` moves with the clock
+ * @property {number | null} over_under_ms
+ * @property {'over' | 'on_time' | 'under' | null} over_under
+ * @property {number} tolerance_ms
+ * @property {number} [serverTimeDiff]
  */
 
 /**

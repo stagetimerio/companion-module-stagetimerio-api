@@ -3,6 +3,9 @@
 
 ## Unreleased
 
+New features:
+- Over/under of the show, as in the Stagetimer controller: variables `$(stagetimer:overUnder)`, `$(stagetimer:overUnderAsMs)`, `$(stagetimer:overUnderState)`, `$(stagetimer:plannedEnd)` and `$(stagetimer:expectedEnd)`, feedback `Show is over/under`, preset `Over/under`. Needs a server with API v2.
+
 Changes:
 - The module identifies itself to Stagetimer as `stagetimer-companion/<version>` in the `User-Agent` header.
 

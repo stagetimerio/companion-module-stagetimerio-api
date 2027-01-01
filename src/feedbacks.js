@@ -1,6 +1,7 @@
 import { colors } from './assets.js'
 import { hexToCompanionColor } from './groupColor.js'
 import { timerPhases } from './state.js'
+import { overUnderStates } from './overUnder.js'
 import { actionFailedFeedbackId, hasFailed, warningIconResult } from './actionErrors.js'
 
 /**
@@ -28,6 +29,7 @@ export const feedbackType = {
   messageIsShowing: 'messageIsShowing',
   isConnected: 'isConnected',
   groupColor: 'groupColor',
+  overUnder: 'overUnder',
   actionFailed: actionFailedFeedbackId,
 }
 
@@ -211,6 +213,27 @@ function generateFeedbacks (instance) {
         const bgcolor = hexToCompanionColor(timer.group?.color)
         return bgcolor === null ? {} : { bgcolor, color: colors.white }
       },
+    },
+
+    [feedbackType.overUnder]: {
+      name: 'Show is over/under',
+      description: 'Over and under start at the tolerance of the room',
+      type: 'boolean',
+      defaultStyle: {
+        color: colors.red,
+      },
+      options: [{
+        type: 'dropdown',
+        id: 'state',
+        label: 'State',
+        default: overUnderStates.over,
+        choices: [
+          { id: overUnderStates.over, label: 'Over' },
+          { id: overUnderStates.on_time, label: 'On time' },
+          { id: overUnderStates.under, label: 'Under' },
+        ],
+      }],
+      callback: (feedback) => instance.state.over_under?.state === feedback.options.state,
     },
 
     [feedbackType.actionFailed]: {
