@@ -12,6 +12,7 @@ Changes:
 - **An old API key without dots (32 letters and digits) does not work any more.** Generate a new key on the controller page.
 - `Jump playhead` goes to the start of the timer when the jump is too far back. Before, it did nothing.
 - `Flash the screen` flashes 20 times at most.
+- With resumable timers on in the room, `Timer: Start` continues where the timer was. Before, it started from the beginning.
 - Removes `Start time uses date` and `Finish time uses date`. The day comes from the date of the room and its End of Day markers.
 - The status of the connection tells the reason when it fails, for example a wrong key or a wrong Room ID.
 - A change of the connection settings clears the data of the old room.
