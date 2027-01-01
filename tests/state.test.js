@@ -65,6 +65,6 @@ test('lastStartedAt comes together with the timer it started, so a trigger reads
   equal(instance.variables.lastStartedAt, '')
   const batches = []
   instance.setVariableValues = (values) => batches.push(values)
-  send(instance, 'status', { status: status({ active_timer: timer('b', { name: 'B' }) }, { running: true, kickoff: now, last_stop: now, deadline: now + 60_000 }) })
+  send(instance, 'status', { status: status({ active_timer: timer('b', { name: 'B' }) }, { running: true, started_at: now, ends_at: now + 60_000, total_ms: 60_000 }) })
   deepEqual([batches.length, batches[0].lastStartedAt, batches[0].currentTimerName], [1, now, 'B'])
 })

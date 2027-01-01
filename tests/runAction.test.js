@@ -19,8 +19,8 @@ function setup ({ live = status({ active_timer: timer('a') }), isConnected = tru
     messages: new Map(isConnected ? [['m2', message('m2', 2)], ['m1', message('m1', 1)]] : []),
   })
   instance.apiClient = fakeApi((method, path) => {
-    if (path === '/action:start') live = { ...live, timeset: { ...live.timeset, running: true } }
-    if (path === '/action:pause') live = { ...live, timeset: { ...live.timeset, running: false } }
+    if (path === '/action:start') live = { ...live, playback: { ...live.playback, state: 'running' } }
+    if (path === '/action:pause') live = { ...live, playback: { ...live.playback, state: 'paused' } }
     if (path === '') return { data: room() }
     if (path === '/rundown') return { included: { timers } }
     if (path === '/messages' && method === 'GET') return { data: { items: [message('m1', 1)] } }

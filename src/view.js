@@ -55,7 +55,7 @@ export function createView (state, localNow, knownSlugs = new Set()) {
   const current = findFull(status?.active_timer) ?? null
   const next = findFull(status?.next_timer) ?? null
 
-  const clock = computeClock(status?.timeset, now)
+  const clock = computeClock(status?.playback, now)
   const remaining = dhmsToFormatted(millisecondsToDhms(clock.remainingMs), overtimePrefix)
   const display = formatTimeDisplay(clock.shown, {
     ...clockFormat,
@@ -65,7 +65,7 @@ export function createView (state, localNow, knownSlugs = new Set()) {
     now: new Date(localNow),
   })
 
-  const isRunning = Boolean(status?.timeset.running)
+  const isRunning = status?.playback.state === 'running'
   const phase = getTimerPhase(clock.remainingMs, current)
   const message = status?.active_messages[0] ?? null
   const overUnder = computeOverUnder(state.timing, now)

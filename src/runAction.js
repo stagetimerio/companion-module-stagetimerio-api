@@ -19,7 +19,7 @@ const handlers = {
   stop: ({ control }) => control('pause'),
   start_or_stop: async ({ control, readState }) => {
     const { status } = await readState()
-    return await control(status.timeset.running ? 'pause' : 'start')
+    return await control(status.playback.state === 'running' ? 'pause' : 'start')
   },
   reset: ({ control, options }) => control('reset', { autostart: Boolean(options.autostart) }),
   next: ({ control, options }) => control('next', { autostart: Boolean(options.autostart) }),
@@ -52,7 +52,7 @@ const handlers = {
   start_or_stop_timer: async ({ control, options, readState }) => {
     const timerId = await findTimerId(options, readState)
     const { status } = await readState()
-    if (!status.timeset.running) return await control('start', { timer_id: timerId })
+    if (status.playback.state !== 'running') return await control('start', { timer_id: timerId })
     return status.active_timer?.id === timerId ? await control('pause') : { message: 'A different timer runs' }
   },
   create_timer: async ({ api, options, readState }) => {

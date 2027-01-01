@@ -1,5 +1,5 @@
 import { createView } from './view.js'
-import { isLiveFreshStart } from './startSignal.js'
+import { isLiveStart } from './startSignal.js'
 import { loadVariables } from './variables.js'
 
 const TICK_MS = 250
@@ -93,7 +93,7 @@ export function applyEvent (instance, event, data) {
  */
 function applyStatus (state, status, serverTime) {
   state.status = status
-  if (isLiveFreshStart(status.timeset, serverTime)) state.lastStartedAt = status.timeset.kickoff
+  if (isLiveStart(status.playback, serverTime)) state.lastStartedAt = status.playback.started_at
 }
 
 function applyChange (items, { change, id }, item) {

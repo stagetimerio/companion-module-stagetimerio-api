@@ -16,11 +16,16 @@ export function room (values = {}) {
   return { id: 'ABCD1234', name: 'Show', timezone: 'UTC', settings: { tod_format: 'H:mm:ss', behavior: 'continue', overtime_prefix: '+' }, ...values }
 }
 
-/** Runs since NOW when `running` */
-export function status (values = {}, timeset = {}) {
+/** `running` = started at NOW */
+export function status (values = {}, { running = false, ...playback } = {}) {
   return {
     room_id: 'ABCD1234',
-    timeset: { running: false, kickoff: NOW, deadline: NOW + 600_000, last_stop: NOW, warped_deadline: null, ...timeset },
+    playback: {
+      total_ms: 600_000,
+      speed: 1,
+      ...(running ? { state: 'running', started_at: NOW, ends_at: NOW + 600_000, remaining_ms: null } : { state: 'ready', started_at: null, ends_at: null, remaining_ms: 600_000 }),
+      ...playback,
+    },
     active_timer: null, next_timer: null, active_messages: [], blackout: false, on_air: false,
     ...values,
   }

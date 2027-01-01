@@ -52,18 +52,21 @@
  */
 
 /**
- * @typedef {object} Timeset
- * @property {boolean} running
- * @property {number} kickoff
- * @property {number} deadline
- * @property {number} last_stop
- * @property {number | null} warped_deadline - only for TIME_WARP
+ * One of `ends_at` and `remaining_ms` is set, the other one is `null`.
+ *
+ * @typedef {object} Playback
+ * @property {'ready' | 'running' | 'paused'} state
+ * @property {number | null} started_at - a new value is a new start
+ * @property {number | null} ends_at - only while it runs
+ * @property {number | null} remaining_ms - only while it does not run
+ * @property {number} total_ms
+ * @property {number} speed - not 1 only for TIME_WARP
  */
 
 /**
  * @typedef {object} Status
  * @property {string} room_id
- * @property {Timeset} timeset
+ * @property {Playback} playback
  * @property {LiveTimer | null} active_timer
  * @property {LiveTimer | null} next_timer
  * @property {(Omit<Message, 'index'> & { fullscreen: boolean })[]} active_messages

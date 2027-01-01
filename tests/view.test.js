@@ -6,8 +6,8 @@ import { createView, getTimerPhase } from '../src/view.js'
 import { NOW, room, status, timer } from './helpers.js'
 
 const view = (state, now = NOW) => createView({ ...createState(), room: room(), ...state }, now)
-const withTimers = (active, next, timeset) => ({
-  status: status({ active_timer: active, next_timer: next }, timeset),
+const withTimers = (active, next, playback) => ({
+  status: status({ active_timer: active, next_timer: next }, playback),
   timers: new Map([active, next].filter(Boolean).map((item) => [item.id, item])),
 })
 
@@ -34,7 +34,7 @@ describe('clock', () => {
   })
 
   test('stands still in a pause', () => {
-    const state = withTimers(active, null, { last_stop: NOW + 60_000 })
+    const state = withTimers(active, null, { state: 'paused', started_at: NOW, remaining_ms: 540_000 })
     equal(view(state, NOW + 999_000).variables.timeDisplay, '9:00')
   })
 
@@ -47,7 +47,7 @@ describe('clock', () => {
   })
 
   test('a TIME_WARP timer shows the warped time, and keeps the real time in the other variables', () => {
-    const { variables, feedbacks } = view(withTimers(active, null, { running: true, warped_deadline: NOW + 300_000 }), NOW + 300_000)
+    const { variables, feedbacks } = view(withTimers(active, null, { running: true, speed: 0.5 }), NOW + 300_000)
     equal(variables.timeDisplay, '2:30')
     equal(variables.currentTimerRemaining, '0:05:00')
     equal(feedbacks.isOnTime, true)
