@@ -2,15 +2,12 @@
 const LIVE_START_MAX_AGE_MS = 2000
 
 /**
- * A fresh start sets `start` and `pause` to the same time. A resume moves `start` back and keeps `pause`.
+ * A fresh start sets `kickoff` and `last_stop` to the same time. A resume moves `kickoff` and keeps the distance.
  *
- * @param {Pick<StatusData, 'running' | 'start' | 'pause' | 'server_time'>} status - `playback_status` payload
- * @param {number} lastSeenStart - `start` of the previous live fresh start
+ * @param {Timeset} timeset
+ * @param {number} serverTime
  * @returns {boolean}
  */
-export function isLiveFreshStart ({ running, start, pause, server_time }, lastSeenStart) {
-  return running
-    && start === pause
-    && start !== lastSeenStart
-    && server_time - start < LIVE_START_MAX_AGE_MS
+export function isLiveFreshStart ({ running, kickoff, last_stop: lastStop }, serverTime) {
+  return running && kickoff === lastStop && serverTime - kickoff < LIVE_START_MAX_AGE_MS
 }

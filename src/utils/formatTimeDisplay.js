@@ -9,26 +9,28 @@ function floor50 (num) {
 /**
  * The time as a Stagetimer output shows it.
  *
- * @param {PlaybackState} timeset
+ * @param {{ totalMs: number, remainingMs: number }} clock - `shown` of `computeClock`
  * @param {object} [options]
  * @param {string} [options.appearance]
  * @param {string} [options.timezone='UTC']
  * @param {string} [options.todFormat='AUTO']
  * @param {string} [options.overtimePrefix='+']
  * @param {string} [options.overtimeBehavior='continue'] - `continue`, `stop` (hold at zero) or `hide`
+ * @param {Date} [options.now] - for the time of day
  * @return {{ display: string, displayHours: string, displayMinutes: string, displaySeconds: string }}
  */
 export function formatTimeDisplay (
-  timeset,
+  clock,
   {
     appearance = timerAppearances.COUNTDOWN,
     timezone = 'UTC',
     todFormat = 'AUTO',
     overtimePrefix = '+',
     overtimeBehavior = 'continue',
+    now = new Date(),
   } = {},
 ) {
-  const isOver = timeset.remainingAsMs <= 0
+  const isOver = clock.remainingMs <= 0
   const hide = appearance === timerAppearances.HIDDEN || (isOver && overtimeBehavior === 'hide')
   const stop = isOver && overtimeBehavior === 'stop'
   let display = ''
@@ -37,12 +39,12 @@ export function formatTimeDisplay (
     case timerAppearances.HIDDEN:
       break
     case timerAppearances.TOD:
-      display = formatTod(new Date(), { timezone, todFormat })
+      display = formatTod(now, { timezone, todFormat })
       break
     case timerAppearances.COUNTUP:
     case timerAppearances.COUNTUP_TOD: {
       if (hide) break
-      const ms = stop ? timeset.totalAsMs : floor50(timeset.totalAsMs - timeset.remainingAsMs)
+      const ms = stop ? clock.totalMs : floor50(clock.totalMs - clock.remainingMs)
       display = dhmsToDigits(millisecondsToDhms(ms, { ceil: false })).join('')
       break
     }
@@ -50,7 +52,7 @@ export function formatTimeDisplay (
     case timerAppearances.COUNTDOWN_TOD:
     default: {
       if (hide) break
-      const ms = stop ? 0 : floor50(timeset.remainingAsMs)
+      const ms = stop ? 0 : floor50(clock.remainingMs)
       display = dhmsToDigits(millisecondsToDhms(ms, { ceil: true }), { overtimePrefix }).join('')
       break
     }

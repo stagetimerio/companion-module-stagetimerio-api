@@ -46,23 +46,28 @@ export function fieldVariableDefinitions (slugs) {
 
 /**
  * @param {Set<string>} knownSlugs
- * @param {string} prefix
- * @param {Record<string, unknown>} [fields]
+ * @param {Record<string, unknown>} [currentFields]
+ * @param {Record<string, unknown>} [nextFields]
  * @returns {{newSlugs: string[], values: Record<string, string|number|boolean|undefined>}}
- *   `values` holds every known slug. A key this timer lacks is undefined, or the variable keeps
+ *   `values` holds every known slug. A key a timer lacks is undefined, or the variable keeps
  *   the previous timer's value.
  */
-function buildFieldValues (knownSlugs, prefix, fields) {
-  const bySlug = new Map()
-  for (const [key, value] of Object.entries(fields ?? {})) {
-    const slug = slugifyFieldKey(key)
-    if (slug) bySlug.set(slug, toVariableValue(value))
-  }
-
-  const slugs = new Set([...knownSlugs, ...bySlug.keys()])
-  const values = Object.fromEntries([...slugs].map((slug) => [`${prefix}${slug}`, bySlug.get(slug)]))
-  return { newSlugs: [...bySlug.keys()].filter((slug) => !knownSlugs.has(slug)), values }
+export function buildFieldValues (knownSlugs, currentFields, nextFields) {
+  const current = bySlug(currentFields)
+  const next = bySlug(nextFields)
+  const slugs = new Set([...knownSlugs, ...current.keys(), ...next.keys()])
+  const values = Object.fromEntries([...slugs].flatMap((slug) => [
+    [`${CURRENT_PREFIX}${slug}`, current.get(slug)],
+    [`${NEXT_PREFIX}${slug}`, next.get(slug)],
+  ]))
+  return { newSlugs: [...slugs].filter((slug) => !knownSlugs.has(slug)), values }
 }
 
-export const buildCurrentFieldValues = (knownSlugs, fields) => buildFieldValues(knownSlugs, CURRENT_PREFIX, fields)
-export const buildNextFieldValues = (knownSlugs, fields) => buildFieldValues(knownSlugs, NEXT_PREFIX, fields)
+/**
+ * @param {Record<string, unknown>} [fields]
+ * @returns {Map<string, string|number|boolean|undefined>}
+ */
+function bySlug (fields) {
+  const entries = Object.entries(fields ?? {}).map(([key, value]) => [slugifyFieldKey(key), toVariableValue(value)])
+  return new Map(entries.filter(([slug]) => slug))
+}

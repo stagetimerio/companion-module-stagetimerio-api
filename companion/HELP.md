@@ -6,7 +6,7 @@
 
 This module lets you remotely control [Stagetimer](https://stagetimer.io/) using Companion.
 
-It connects using the [Stagetimer HTTP RPC API](https://stagetimer.io/docs/api-v1) and [Stagetimer Socket.io endpoint](https://stagetimer.io/docs/api-v1/#socket-io-endpoint).
+It uses the [Stagetimer API v2](https://stagetimer.io/docs/api-v2/).
 
 For a comprehensive guide with video tutorials, see the full documentation:
 **[Controlling Stagetimer via Companion for Stream Deck](https://stagetimer.io/docs/integration-with-streamdeck-companion/)**
@@ -17,9 +17,11 @@ For a comprehensive guide with video tutorials, see the full documentation:
 
 To use this module you need:
 
-- A Stagetimer account on a **paid plan** (*Pro* or *Premium*).
+- A Stagetimer account. The Free plan is for tests and demos. A show needs a license.
 - **Room ID**: The ID of the Stagetimer room you want to control.
 - **API Key**: A key that authorizes you to use the Stagetimer API. You can generate an API key on the controller page.
+
+An old API key without dots (32 letters and digits) does not work any more. Generate a new one.
 
 ---
 
@@ -82,7 +84,7 @@ The following Actions are available:
 
 The hours, minutes, seconds and wrap-up times (yellow and red, in seconds from the end) of `Timer: Create new timer` and `Timer: Update timer` accept a whole number or a variable that holds one, for example `$(internal:custom_minutes)`. Use it to build a number pad. Minutes and seconds above 59 are fine: 90 minutes is a 90-minute timer.
 
-`Timer: Update timer` only changes the fields you fill in. An empty field keeps the timer's current value. To clear the name, speaker, notes, start time or finish time, leave it empty and turn on `Clear empty fields`. A dropdown on `(Unchanged)` keeps the timer's current value.
+`Timer: Update timer` only changes the fields you fill in. An empty field keeps the timer's current value. To clear the name, speaker, notes, start time or finish time, leave it empty and turn on `Clear empty fields`. Start time and finish time are clock times in the timezone of the room, such as `09:30`. A dropdown on `(Unchanged)` keeps the timer's current value.
 
 The `Timer: *` and `Message: *` actions target either an index or an ID. A timer index is the cue number the controller shows, starting at 1. In a group it has a dot, like `2.1`. A message index is the position in the list, starting at 1. Use one or the other — if both fields are filled, the ID wins. Both fields accept variables, so setting `Timer ID` to `$(stagetimer:currentTimerId)` and clearing `Timer index` targets the currently selected timer.
 
@@ -91,7 +93,7 @@ The `Timer: *` and `Message: *` actions target either an index or an ID. A timer
 - **Transport: Add time**  
     Add an amount of time to the selected timer in the room.
 - **Transport: Jump playhead**  
-    Jump the playhead of the selected timer forward or back. The duration does not change. A positive number of milliseconds jumps forward, a negative number jumps back. It cannot jump back past the start of the timer. If it would, the timer does not move.
+    Jump the playhead of the selected timer forward or back. The duration does not change. A positive number of milliseconds jumps forward, a negative number jumps back. It cannot jump back past the start of the timer. If it would, it goes to the start.
 - **Transport: Next**  
     Select the next timer in the list
 - **Transport: Previous**  
@@ -304,12 +306,11 @@ Reference variables by connection label:
 
 **Connection fails:**
 - Verify your Room ID and API Key are correct
-- Ensure you have an active *Pro* or *Premium* subscription
-- Check the Companion Logs tab for detailed error messages
+- The status of the connection tells the reason, for example a wrong key or a wrong Room ID
+- The module tries again until the connection is back
 
 **Variables not updating:**
-- The module uses Socket.io for real-time updates
-- If variables are stale, try disabling and re-enabling the connection
+- `$(stagetimer:connected)` is `false` while the module has no connection. The timer continues to count, but changes do not arrive
 
 **Need more help?**
 Visit the [Stagetimer documentation](https://stagetimer.io/docs/) or contact support at support@stagetimer.io

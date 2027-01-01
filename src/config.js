@@ -3,7 +3,7 @@ import { createDropdownOptions } from './utils/index.js'
 // Regular Expressions for validation
 const roomIdRegExp = /^[A-Z0-9]{8}$/
 const apiKeyRegExp = /^([a-f0-9-]{32}|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/
-const apiUrlRegExp = /^https?:\/\/.*(\/v1\/)$/
+const apiUrlRegExp = /^https?:\/\/.*\/v2\/$/
 
 /** @type {StagetimerConfig} */
 export const initialConfig = {
@@ -40,7 +40,6 @@ export const configFields = [
     id: 'info',
     label: 'Information',
     value: `<br />Remotely control <a href="https://stagetimer.io/" target="_blank">Stagetimer.io</a> using Companion.<br><br>
-    Requires a Stagetimer.io account on a <b>paid plan</b> (<i>Pro</i> or <i>Premium</i>).<br><br>
     Enter your <b>Room ID</b> and <b>API key</b> below to get started.<br>
     You can generate an API key on the controller page.
     `,
@@ -70,7 +69,7 @@ export const configFields = [
     label: 'API URL',
     regex: apiUrlRegExp.toString(),
     required: true,
-    default: 'https://api.stagetimer.io/v1/',
+    default: 'https://api.stagetimer.io/v2/',
   },
 ]
 

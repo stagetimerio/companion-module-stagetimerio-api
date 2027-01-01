@@ -34,28 +34,27 @@ ESLint is configured with:
 `ModuleInstance` extends `InstanceBase` from Companion and orchestrates:
 - Configuration validation and updates
 - API client instantiation
-- Socket connection management
+- The connection for live data
 - Loading of actions, feedbacks, variables, and presets
 
 ### Communication Layer
-- **`src/api.js`** - HTTP RPC client for Stagetimer.io API v1. Sends actions with query parameters to `/v1/` endpoints.
-- **`src/socket.js`** - Socket.io client for real-time state updates. Connects to the Stagetimer.io WebSocket API and receives events like `playback_status`, `room`, `current_timer`, `next_timer`, `flash`, and `message`.
-- **`src/timingStream.js`** - Reads over/under from API v2 (`/v2/rooms/<id>/events?events=timing`, server-sent events). The API sends a timing only when our own calculation in `src/overUnder.js` would become wrong, so `state.js` computes the value four times a second. A server without v2 gives empty variables and no error.
+Everything uses Stagetimer API v2. The contract is the OpenAPI document of the API (`/v2/openapi.json`).
+- **`src/api.js`** - HTTP client. Turns each failure into an `ApiError` with a text for the user.
+- **`src/eventStream.js`** - Client for server-sent events. Opens the stream again after each end, and never gives up.
+- **`src/connection.js`** - The one connection for live data. The stream sends the live status first, and the room, timers and messages come from three requests. Events that arrive during these requests wait in a queue. The `client_id` is new for each process, or a backup Companion with a copied configuration ends the stream of the main one.
 
-### State Management (`src/state.js`)
-Central state store with update functions that:
-1. Merge incoming state
-2. Update Companion variables via `setVariableValues()`
-3. Trigger feedback checks via `checkFeedbacks()`
-
-A timekeeper service (`setInterval` at 250ms) updates playback state while timers are running.
+### State and View
+- **`src/state.js`** - Keeps the objects of API v2 as the API sends them (`status`, `room`, `timers`, `messages`, `timing`). `render` runs after each event and four times a second, and sends only what changed.
+- **`src/view.js`** - `createView(state, now)` is a pure function that makes all variables and feedback values. Add a new variable or feedback here. Do not set a variable from an event.
+- **`src/overUnder.js`** - The API sends a timing only when our own calculation would become wrong.
 
 ### Companion Integration
-- **`src/actions.js`** - Defines transport controls (start/stop/reset/next/previous), viewer controls (flash/blackout/focus), timer-specific actions, and message actions. Actions map to API endpoints.
-  - `sendActionToApi` turns options into API params. `assignTruthyOptionsToParams` keeps `''` and `0` (it drops only `null`, `undefined` and `false`), so every new option needs a decision on its empty value. `(Default)` dropdowns (id `0`) are dropped, since the API rejects `0`. On Update timer, empty text fields are dropped unless `Clear empty fields` is on, so the timer keeps its value. Whole-number fields are text with variables and become numbers right before sending.
-  - Changing an option's type or stored value needs an upgrade script in `src/upgrades.js`. Only ever append scripts, and never change a released one.
+- **`src/actions.js`** - Defines transport controls (start/stop/reset/next/previous), viewer controls (flash/blackout/focus), timer-specific actions, and message actions. Only the definitions. Action and option IDs are stored in buttons, so never rename one.
+- **`src/runAction.js`** - One handler for each action. The API knows only IDs and has no start/stop toggle, so a handler that needs the live state calls `readState`. It waits for earlier actions, and asks the server when there is no connection.
+- **`src/utils/toTimerBody.js`** - Create/Update timer options to the body of the request. Every new option needs a decision on its empty value: an empty option is left out, unless `Clear empty fields` is on. Whole-number fields are text with variables.
+- **`src/upgrades.js`** - Changing an option's type or stored value needs an upgrade script. Only ever append scripts, and never change a released one.
 - **`src/feedbacks.js`** - Boolean feedbacks for playback state, timer phases (yellow/red warnings), and viewer modes.
-- **`src/actionErrors.js`** - Tracks which buttons' last action failed, by `controlId`. The advanced `actionFailed` feedback draws a red warning triangle (raw RGBA, drawn in code) on those buttons, and `lastActionError` holds the message. `sendActionToApi` reports every result here, and a new config clears them. Failures from Companion's own regex check never reach the module, so they only show in the log.
+- **`src/actionErrors.js`** - Tracks which buttons' last action failed, by `controlId`. The advanced `actionFailed` feedback draws a red warning triangle (raw RGBA, drawn in code) on those buttons, and `lastActionError` holds the message. `src/actions.js` reports every result here, and a new config clears them. Failures from Companion's own regex check never reach the module, so they only show in the log.
 - **`src/variables.js`** - Exposes room info, current/next timer details, and time display values.
 - **`src/presets.js`** - Pre-configured button presets for common operations.
 - **`src/config.js`** - Configuration fields and validation (Room ID, API Key, API URL).
@@ -63,14 +62,15 @@ A timekeeper service (`setInterval` at 250ms) updates playback state while timer
 ### Type System (`src/types.js`)
 JSDoc typedefs for TypeScript-like type checking. Key types:
 - `StagetimerConfig` - Module configuration
-- `State` - Full module state shape
-- `PlaybackState`, `TimerState`, `RoomState`, `MessageState` - State slices
-- `ApiResponse`, `StatusData`, `RoomData`, `TimerData` - API response types
+- `State` - The API v2 objects that the module keeps
+- `View` - All variables and feedback values at one instant
+- `Status`, `Timer`, `Message`, `Room`, `RoomTiming` - API v2 objects, only the fields that the module uses
 
 ## Key Dependencies
 
 - `@companion-module/base` - Companion module framework
-- `socket.io-client` - WebSocket client for real-time updates
+
+There is no other dependency. Node has `fetch` and streams.
 
 Time formatting lives in `src/timeutils/` (vendored, not a dependency).
 

@@ -3,28 +3,18 @@ import { deepEqual, equal } from 'node:assert/strict'
 import { loadActions } from '../src/actions.js'
 import { loadFeedbacks } from '../src/feedbacks.js'
 import { loadPresets } from '../src/presets.js'
+import { render } from '../src/state.js'
+import { fakeApi, fakeInstance, room, status } from './helpers.js'
 import { clearActionResults, drawWarningIcon, hasFailed, warningIconResult } from '../src/actionErrors.js'
 
-function fakeInstance ({ fail = false } = {}) {
-  const instance = {
-    config: {},
-    state: {},
-    logs: [],
-    variables: {},
-    feedbackChecks: [],
-    apiClient: {
-      send: async () => {
-        if (fail) throw new Error('ApiError: index: Not a valid timer index')
-        return { message: 'ok' }
-      },
-    },
-    log: (level, text) => instance.logs.push({ level, text }),
-    setActionDefinitions: (d) => { instance.actions = d },
-    setFeedbackDefinitions: (d) => { instance.feedbacks = d },
-    setPresetDefinitions: (d) => { instance.presets = d },
-    setVariableValues: (values) => Object.assign(instance.variables, values),
-    checkFeedbacks: (...ids) => instance.feedbackChecks.push(...ids),
-  }
+function loadedInstance ({ fail = false } = {}) {
+  const instance = fakeInstance({ isConnected: true, room: room(), status: status() })
+  instance.apiClient = fakeApi(() => {
+    if (fail) throw new Error('The room has no timers')
+    return { data: status() }
+  })
+  render(instance)
+  instance.feedbackChecks.length = 0
   loadActions(instance)
   loadFeedbacks(instance)
   return instance
@@ -35,19 +25,19 @@ const press = (instance, controlId, actionId = 'start') =>
 
 describe('action errors: warning sign per button', () => {
   test('a failed action marks only that button, logs and sets lastActionError', async () => {
-    const instance = fakeInstance({ fail: true })
+    const instance = loadedInstance({ fail: true })
     await press(instance, 'bank:1')
     equal(hasFailed(instance, 'bank:1'), true)
     equal(hasFailed(instance, 'bank:2'), false)
-    equal(instance.variables.lastActionError, 'ApiError: index: Not a valid timer index')
-    deepEqual(instance.logs.filter((l) => l.level === 'error').map((l) => l.text), ['start: ApiError: index: Not a valid timer index'])
+    equal(instance.variables.lastActionError, 'The room has no timers')
+    deepEqual(instance.logs.filter((l) => l.level === 'error').map((l) => l.text), ['start: The room has no timers'])
     deepEqual(instance.feedbackChecks, ['actionFailed'])
   })
 
   test('a success on the same button clears it and empties lastActionError', async () => {
-    const instance = fakeInstance({ fail: true })
+    const instance = loadedInstance({ fail: true })
     await press(instance, 'bank:1')
-    instance.apiClient.send = async () => ({ message: 'ok' })
+    instance.apiClient = fakeApi(() => ({ data: status() }))
     await press(instance, 'bank:1')
     equal(hasFailed(instance, 'bank:1'), false)
     equal(instance.variables.lastActionError, '')
@@ -55,26 +45,26 @@ describe('action errors: warning sign per button', () => {
   })
 
   test('a success with nothing to clear does not recheck feedbacks', async () => {
-    const instance = fakeInstance()
+    const instance = loadedInstance()
     await press(instance, 'bank:1')
     deepEqual(instance.feedbackChecks, [])
   })
 
   test('an invalid value fails like an API error', async () => {
-    const instance = fakeInstance()
+    const instance = loadedInstance()
     await instance.actions.create_timer.callback({ actionId: 'create_timer', controlId: 'bank:3', options: { minutes: 'abc' } })
     equal(hasFailed(instance, 'bank:3'), true)
   })
 
   test('an action without a button (a trigger) only sets the variable', async () => {
-    const instance = fakeInstance({ fail: true })
+    const instance = loadedInstance({ fail: true })
     await press(instance, undefined)
-    equal(instance.variables.lastActionError, 'ApiError: index: Not a valid timer index')
+    equal(instance.variables.lastActionError, 'The room has no timers')
     deepEqual(instance.feedbackChecks, [])
   })
 
   test('new connection settings clear all signs', async () => {
-    const instance = fakeInstance({ fail: true })
+    const instance = loadedInstance({ fail: true })
     await press(instance, 'bank:1')
     clearActionResults(instance)
     equal(hasFailed(instance, 'bank:1'), false)
@@ -82,7 +72,7 @@ describe('action errors: warning sign per button', () => {
   })
 
   test('the feedback draws the sign only on the failed button', async () => {
-    const instance = fakeInstance({ fail: true })
+    const instance = loadedInstance({ fail: true })
     await press(instance, 'bank:1')
     const check = (controlId) => instance.feedbacks.actionFailed.callback({ controlId, options: {}, image: { width: 72, height: 72 } })
     deepEqual(check('bank:2'), {})
@@ -112,7 +102,7 @@ describe('action errors: icon', () => {
 
 describe('action errors: presets', () => {
   test('every preset with an action ends with the warning sign feedback', () => {
-    const instance = fakeInstance()
+    const instance = loadedInstance()
     loadPresets(instance)
     const presets = Object.values(instance.presets)
     let withAction = 0

@@ -1,8 +1,8 @@
 import { colors } from './assets.js'
 import { hexToCompanionColor } from './groupColor.js'
-import { timerPhases } from './state.js'
+import { feedbackType } from './feedbackTypes.js'
 import { overUnderStates } from './overUnder.js'
-import { actionFailedFeedbackId, hasFailed, warningIconResult } from './actionErrors.js'
+import { hasFailed, warningIconResult } from './actionErrors.js'
 
 /**
  * @type {Feedbacks}
@@ -10,34 +10,11 @@ import { actionFailedFeedbackId, hasFailed, warningIconResult } from './actionEr
 export let feedbacks = {}
 
 /**
- * Enum of allowed feedbacks
- *
- * @readonly
- * @enum {string}
- */
-export const feedbackType = {
-  isRunning: 'isRunning',
-  isStopped: 'isStopped',
-  isOnTime: 'isOnTime',
-  isOverTime: 'isOverTime',
-  isWarningYellow: 'isYellowPhase',
-  isWarningRed: 'isRedPhase',
-  isFlashing: 'isFlashing',
-  blackoutEnabled: 'blackoutEnabled',
-  focusEnabled: 'focusEnabled',
-  onAirEnabled: 'onAirEnabled',
-  messageIsShowing: 'messageIsShowing',
-  isConnected: 'isConnected',
-  groupColor: 'groupColor',
-  overUnder: 'overUnder',
-  actionFailed: actionFailedFeedbackId,
-}
-
-/**
  * @param { ModuleInstance } instance
  * @returns {Feedbacks}
  */
 function generateFeedbacks (instance) {
+  const isOn = ({ feedbackId }) => instance.view.feedbacks[feedbackId]
 
   feedbacks = {
 
@@ -49,9 +26,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.playback_status.isRunning
-      },
+      callback: isOn,
     },
 
     [feedbackType.isStopped]: {
@@ -62,9 +37,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return !instance.state.playback_status.isRunning
-      },
+      callback: isOn,
     },
 
     [feedbackType.isOnTime]: {
@@ -74,10 +47,7 @@ function generateFeedbacks (instance) {
         color: colors.green,
       },
       options: [],
-      callback: (_feedback) => {
-        let { phase, isRunning } = instance.state.playback_status
-        return phase == timerPhases.default && isRunning
-      },
+      callback: isOn,
     },
 
     [feedbackType.isOverTime]: {
@@ -87,10 +57,7 @@ function generateFeedbacks (instance) {
         color: colors.red,
       },
       options: [],
-      callback: (_feedback) => {
-        let { phase } = instance.state.playback_status
-        return (phase == timerPhases.negative || phase == timerPhases.zero)
-      },
+      callback: isOn,
     },
 
     [feedbackType.isWarningYellow]: {
@@ -100,10 +67,7 @@ function generateFeedbacks (instance) {
         color: colors.yellow,
       },
       options: [],
-      callback: (_feedback) => {
-        let { phase } = instance.state.playback_status
-        return phase == timerPhases.yellow
-      },
+      callback: isOn,
     },
 
     [feedbackType.isWarningRed]: {
@@ -113,10 +77,7 @@ function generateFeedbacks (instance) {
         color: colors.red,
       },
       options: [],
-      callback: (_feedback) => {
-        let { phase } = instance.state.playback_status
-        return phase == timerPhases.red
-      },
+      callback: isOn,
     },
 
     [feedbackType.isFlashing]: {
@@ -127,9 +88,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.viewer.isFlashing
-      },
+      callback: isOn,
     },
 
     [feedbackType.blackoutEnabled]: {
@@ -140,9 +99,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.room.roomBlackout
-      },
+      callback: isOn,
     },
 
     [feedbackType.focusEnabled]: {
@@ -153,9 +110,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.room.roomFocus
-      },
+      callback: isOn,
     },
 
     [feedbackType.onAirEnabled]: {
@@ -166,9 +121,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.room.roomOnAir
-      },
+      callback: isOn,
     },
 
     [feedbackType.messageIsShowing]: {
@@ -179,9 +132,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.message.showing
-      },
+      callback: isOn,
     },
 
     [feedbackType.isConnected]: {
@@ -192,9 +143,7 @@ function generateFeedbacks (instance) {
         color: colors.white,
       },
       options: [],
-      callback: (_feedback) => {
-        return instance.state.connection.isConnected
-      },
+      callback: isOn,
     },
 
     [feedbackType.groupColor]: {
@@ -209,8 +158,8 @@ function generateFeedbacks (instance) {
         choices: [{ id: 'current', label: 'Current timer' }, { id: 'next', label: 'Next timer' }],
       }],
       callback: (feedback) => {
-        const timer = feedback.options.timer === 'next' ? instance.state.next_timer : instance.state.current_timer
-        const bgcolor = hexToCompanionColor(timer.group?.color)
+        const { nextTimerGroupColor, currentTimerGroupColor } = instance.view.variables
+        const bgcolor = hexToCompanionColor(feedback.options.timer === 'next' ? nextTimerGroupColor : currentTimerGroupColor)
         return bgcolor === null ? {} : { bgcolor, color: colors.white }
       },
     },
@@ -233,7 +182,7 @@ function generateFeedbacks (instance) {
           { id: overUnderStates.under, label: 'Under' },
         ],
       }],
-      callback: (feedback) => instance.state.over_under?.state === feedback.options.state,
+      callback: (feedback) => instance.view.feedbacks[feedbackType.overUnder] === feedback.options.state,
     },
 
     [feedbackType.actionFailed]: {

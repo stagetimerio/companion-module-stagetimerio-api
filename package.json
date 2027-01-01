@@ -21,8 +21,7 @@
     "yarn": "^4"
   },
   "dependencies": {
-    "@companion-module/base": "~1.14.1",
-    "socket.io-client": "^4.8.4"
+    "@companion-module/base": "~1.14.1"
   },
   "devDependencies": {
     "@companion-module/tools": "^2.9.1",

@@ -1,8 +1,9 @@
 import { describe, test } from 'node:test'
 import { deepEqual } from 'node:assert/strict'
 
+import { createDropdownOptions } from '../src/utils/index.js'
 import { millisecondsToDhms } from '../src/timeutils/index.js'
-import { dhmsToFormatted } from '../src/utils/index.js'
+import { dhmsToFormatted } from '../src/utils/dhmsToFormatted.js'
 
 describe('utils.millisecondsToDhms', () => {
   test('conversion', () => {
@@ -43,4 +44,12 @@ describe('utils.dhmsToFormatted', () => {
     deepEqual(dhmsToFormatted(millisecondsToDhms(-97323400)),     { human: '+27:02:03',  hhh: '+27',  mm: '02', ss: '03' })
     deepEqual(dhmsToFormatted(millisecondsToDhms(-3599989000)),   { human: '+999:59:49', hhh: '+999', mm: '59', ss: '49' })
   })
+})
+
+test('createDropdownOptions', () => {
+  deepEqual(createDropdownOptions({ MANUAL: 'Manual', LINKED: 'Linked' }), [
+    { id: 0, label: '(Default)' },
+    { id: 'MANUAL', label: 'Manual' },
+    { id: 'LINKED', label: 'Linked' },
+  ])
 })

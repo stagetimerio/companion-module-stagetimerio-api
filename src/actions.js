@@ -1,9 +1,11 @@
 import { messageColorDropdownOptions, timerAppearanceDropdownOptions, timerAppearances, timerTriggers, timerTriggersDropdownOptions, timerTypes, timerTypesDropdownOptions } from './config.js'
 import { DEFAULT_CHOICE_ID } from './utils/index.js'
 import { recordActionResult } from './actionErrors.js'
+import { MAX_FLASHES, runAction } from './runAction.js'
+import { clearEmptyOptionId } from './utils/toTimerBody.js'
 
 /**
- * Enum of Action IDs allowed by Stagetimer.io API (v1)
+ * Enum of Action IDs. Buttons store them, so they stay the same
  *
  * @readonly
  * @enum {string}
@@ -43,7 +45,6 @@ export const actionIdType = {
   stop_timer: 'stop_timer',
   start_or_stop_timer: 'start_or_stop_timer',
   reset_timer: 'reset_timer',
-  get_timer: 'get_timer',
   create_timer: 'create_timer',
   update_timer: 'update_timer',
 
@@ -130,8 +131,8 @@ const actionOptions = {
       label: 'Count',
       default: 3,
       min: 1,
-      max: 999,
-      tooltip: 'Number of times to repeat the action. Accepted numbers: 1 - 999.',
+      max: MAX_FLASHES,
+      tooltip: `Number of flashes, ${MAX_FLASHES} at most.`,
     },
   ],
   timer: [
@@ -292,27 +293,13 @@ const actionOptions = {
       id: 'start_time',
       type: 'textinput',
       label: 'Start time',
-      tooltip: 'Set a hard start time for this cue. Required when `trigger=LINKED` and `trigger=SCHEDULED`, but optional for `trigger=MANUAL`',
-    },
-    {
-      id: 'start_time_uses_date',
-      type: 'checkbox',
-      label: 'Start time uses date',
-      default: false,
-      tooltip: 'Determines if the date-part of `start_time` is being used. If `true`, then the the full date is used (e.g. 11 am on Oct 6). But if `false`, the start date is interpreted as today and the date part ignored (e.g. 11 am today).',
+      tooltip: 'Planned start of the timer, a clock time in the timezone of the room. Example: `09:30` or `14:05:30`.',
     },
     {
       id: 'finish_time',
       type: 'textinput',
       label: 'Finish time',
-      tooltip: 'Finish time for the cue. Required when `type=FINISH_TIME`, otherwise ignored.',
-    },
-    {
-      id: 'finish_time_uses_date',
-      type: 'checkbox',
-      label: 'Finish time uses date',
-      default: false,
-      tooltip: 'Determines if the date-part of `finish_time` is being used. If `true`, then the the full date is used (e.g. 11 am on Oct 6). But if `false`, the start date is interpreted as today and the date part ignored (e.g. 11 am today).',
+      tooltip: 'Only for the type FINISH_TIME: the end of the timer, a clock time in the timezone of the room. Example: `10:30`.',
     },
   ],
   message: [
@@ -390,12 +377,6 @@ const actionOptions = {
   ],
 }
 
-/** Option id of the Update timer checkbox that clears empty text fields */
-export const clearEmptyOptionId = 'clear_empty'
-
-/** Text fields of Update timer that an empty value leaves alone, unless `clear_empty` is on */
-export const clearableTextOptionIds = ['name', 'speaker', 'notes', 'start_time', 'finish_time']
-
 /**
  * Update timer options: the Create timer fields, but whole-number fields start empty so a new
  * button changes nothing it is not told to, `(Default)` dropdown choices read `(Unchanged)`,
@@ -428,7 +409,7 @@ const timerUpdateOptions = [
 */
 export function loadActions (instance) {
 
-  const actionCallback = sendActionToApi.bind(instance)
+  const actionCallback = callback.bind(instance)
 
   /** @type {CompanionActionDefinitions} */
   const all_actions = {
@@ -484,7 +465,7 @@ export function loadActions (instance) {
     },
     [actionIdType.jump]: {
       name: 'Transport: Jump playhead',
-      description: 'Jump the playhead of the selected timer forward or back. The duration does not change. It cannot jump back past the start of the timer. If it would, the timer does not move.',
+      description: 'Jump the playhead of the selected timer forward or back. The duration does not change. It cannot jump back past the start of the timer. If it would, it goes to the start.',
       options: actionOptions.milliseconds,
       callback: actionCallback,
     },
@@ -652,31 +633,6 @@ export function loadActions (instance) {
 }
 
 /**
- * Turns the whole-number params (`hours`, `minutes`, `seconds`, `wrap_up_yellow`,
- * `wrap_up_red`) into numbers. They are text fields so they can hold variables.
- * Blank values are dropped, like a cleared number field. Modifies the params object in place.
- *
- * @param {object} params
- * @returns {void}
- * @throws {Error} when a value is not a whole number of 0 or more
- */
-export function normalizeWholeNumberParams (params) {
-  for (const key of wholeNumberOptionIds) {
-    if (!(key in params)) continue
-    const raw = String(params[key]).trim()
-    if (raw === '') {
-      delete params[key]
-      continue
-    }
-    // Digits only: Number() alone would also take `0x10`, `1e3` or `-5`
-    if (!/^\d+$/.test(raw)) {
-      throw new Error(`Invalid ${key}: "${raw}". Use a whole number of 0 or more.`)
-    }
-    params[key] = Number(raw)
-  }
-}
-
-/**
  * Switches the active room by updating the module config
  *
  * @this {ModuleInstance}
@@ -694,162 +650,21 @@ async function switchRoom ({ options }) {
 }
 
 /**
- * Handles callbacks from Actions and calls the API client
+ * Runs the action, and shows a failure on its button
  *
  * @this {ModuleInstance}
  * @param {CompanionActionEvent} event
  * @returns {Promise<void>}
  */
-async function sendActionToApi ({ actionId, options, controlId }) {
+async function callback ({ actionId, options, controlId }) {
   const instance = this
   try {
-    const { message } = await sendToApi(instance, actionId, options)
-    instance.log('debug', `API response: ${message}`)
+    const { message } = await runAction(instance, actionId, options)
+    instance.log('debug', `${actionId}: ${message}`)
     recordActionResult(instance, controlId, null)
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error))
     instance.log('error', `${actionId}: ${err.message}`)
     recordActionResult(instance, controlId, err)
-  }
-}
-
-/**
- * Turns action options into API params and sends them. Throws on any failure.
- *
- * @param {ModuleInstance} instance
- * @param {string} actionId
- * @param {CompanionOptionValues} options
- * @returns {Promise<ApiResponse>}
- */
-async function sendToApi (instance, actionId, options) {
-  instance.log('debug', `Action: ${actionId}`)
-
-  if (actionId in actionIdType === false) {
-    // Prevent actionId's not allowed by HTTP API
-    throw new Error('Not a valid actionId')
-  }
-
-  if (!instance.apiClient) {
-    throw new Error('API client not ready')
-  }
-
-  const params = assignTruthyOptionsToParams(options)
-
-  // Make sure only one of `index` and `timer_id`/`message_id` is sent
-  resolveTargetParams(params)
-
-  // Leave `(Default)` dropdowns out, so the API uses its default
-  dropDefaultChoices(params)
-
-  // Empty text fields keep the timer's value, unless `Clear empty fields` is on
-  dropEmptyTextParams(params)
-
-  // Convert label options to labels array format
-  convertLabelsToApiFormat(params)
-
-  normalizeWholeNumberParams(params)
-
-  return instance.apiClient.send(actionId, params)
-}
-
-/**
- * Filters Action options ({@link CompanionOptionValues}) for falsy values,
- * so that only truthy ones are used as query params. Empty strings are kept,
- * because they are a valid value for text fields like `text` or `name`.
- *
- * @param {CompanionOptionValues} options
- * @returns {object}
- */
-export function assignTruthyOptionsToParams (options) {
-  return Object.fromEntries(
-    // Note: != null filters both null and undefined (loose equality)
-    Object.entries(options).filter(([_key, value]) => value != null && value !== false),
-  )
-}
-
-/**
- * Removes empty text params, unless `clear_empty` is set, and always removes `clear_empty`
- * itself (it is not an API param). Only Update timer has the checkbox; for other actions the
- * fields are dropped too, as an empty value never means anything to the API there.
- *
- * @param {object} params
- * @returns {void}
- */
-export function dropEmptyTextParams (params) {
-  const clear = params[clearEmptyOptionId] === true
-  delete params[clearEmptyOptionId]
-  if (clear) return
-  for (const key of clearableTextOptionIds) {
-    if (params[key] === '') delete params[key]
-  }
-}
-
-/** Ids of the dropdown options that have a `(Default)` choice */
-export const defaultChoiceOptionIds = ['appearance', 'type', 'trigger', 'color']
-
-/**
- * Removes dropdown params that are set to `(Default)`. The API rejects `0`,
- * and without the param it uses its own default. Modifies the params object in place.
- *
- * @param {object} params
- * @returns {void}
- */
-export function dropDefaultChoices (params) {
-  for (const key of defaultChoiceOptionIds) {
-    if (key in params && String(params[key]) === String(DEFAULT_CHOICE_ID)) delete params[key]
-  }
-}
-
-/**
- * The API requires either `index` OR an ID to identify a timer/message and
- * rejects requests containing both. Trims the values, drops the blank ones,
- * and lets the ID win. Modifies the params object in place.
- *
- * @param {object} params
- * @returns {void}
- */
-export function resolveTargetParams (params) {
-  for (const key of ['index', 'timer_id', 'message_id']) {
-    if (typeof params[key] !== 'string') continue
-    params[key] = params[key].trim()
-    if (!params[key]) delete params[key]
-  }
-
-  if (params.timer_id || params.message_id) delete params.index
-}
-
-/**
- * Converts label1_name, label1_color, etc. to the API's indexed labels array format.
- * Modifies the params object in place.
- *
- * @param {object} params
- * @returns {void}
- */
-function convertLabelsToApiFormat (params) {
-  const labels = []
-
-  for (let i = 1; i <= 3; i++) {
-    const nameKey = `label${i}_name`
-    const colorKey = `label${i}_color`
-
-    if (params[nameKey]) {
-      labels.push({
-        name: params[nameKey],
-        color: params[colorKey] || '#808080',
-      })
-    }
-
-    // Clean up the individual label params
-    delete params[nameKey]
-    delete params[colorKey]
-  }
-
-  // Only add labels if there are any
-  if (labels.length > 0) {
-    // Convert to indexed notation for query string
-    labels.forEach((label, index) => {
-      params[`labels[${index}][name]`] = label.name
-      params[`labels[${index}][color]`] = label.color
-    })
   }
 }

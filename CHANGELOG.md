@@ -4,9 +4,24 @@
 ## Unreleased
 
 New features:
-- Over/under of the show, as in the Stagetimer controller: variables `$(stagetimer:overUnder)`, `$(stagetimer:overUnderAsMs)`, `$(stagetimer:overUnderState)`, `$(stagetimer:plannedEnd)` and `$(stagetimer:expectedEnd)`, feedback `Show is over/under`, preset `Over/under`. Needs a server with API v2.
+- Over/under of the show, as in the Stagetimer controller: variables `$(stagetimer:overUnder)`, `$(stagetimer:overUnderAsMs)`, `$(stagetimer:overUnderState)`, `$(stagetimer:plannedEnd)` and `$(stagetimer:expectedEnd)`, feedback `Show is over/under`, preset `Over/under`.
+- `Start time` and `Finish time` of `Create timer` and `Update timer` take a clock time such as `09:30`, in the timezone of the room. A full date with time still works.
 
 Changes:
+- The module uses the Stagetimer API v2. Existing buttons and the API URL are upgraded automatically.
+- **An old API key without dots (32 letters and digits) does not work any more.** Generate a new key on the controller page.
+- `Jump playhead` goes to the start of the timer when the jump is too far back. Before, it did nothing.
+- `Flash the screen` flashes 20 times at most.
+- Removes `Start time uses date` and `Finish time uses date`. The day comes from the date of the room and its End of Day markers.
+- The status of the connection tells the reason when it fails, for example a wrong key or a wrong Room ID.
+- A change of the connection settings clears the data of the old room.
+
+Fixes:
+- `Message is fullscreen` was only right after a connect. It now changes live.
+- The timer display shows the right time for a time warp timer.
+- A time of day on the timer display did not move while the timer was stopped.
+
+Internal:
 - The module identifies itself to Stagetimer as `stagetimer-companion/<version>` in the `User-Agent` header.
 
 

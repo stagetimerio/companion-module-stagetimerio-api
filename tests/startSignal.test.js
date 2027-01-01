@@ -1,32 +1,15 @@
-import { describe, test } from 'node:test'
+import { test } from 'node:test'
 import { equal } from 'node:assert/strict'
 
 import { isLiveFreshStart } from '../src/startSignal.js'
+import { NOW as now } from './helpers.js'
 
-const now = 1_800_000_000_000
+const check = (running, kickoff, last_stop, serverTime) => isLiveFreshStart({ running, kickoff, last_stop }, serverTime)
 
-describe('startSignal.isLiveFreshStart', () => {
-  test('is true for a fresh start that just happened', () => {
-    equal(isLiveFreshStart({ running: true, start: now, pause: now, server_time: now + 50 }, 0), true)
-  })
-
-  test('is true for a sync-to-clock start a bit in the future', () => {
-    equal(isLiveFreshStart({ running: true, start: now + 400, pause: now + 400, server_time: now }, 0), true)
-  })
-
-  test('is false for a resume', () => {
-    equal(isLiveFreshStart({ running: true, start: now - 30_000, pause: now - 10_000, server_time: now }, 0), false)
-  })
-
-  test('is false while stopped', () => {
-    equal(isLiveFreshStart({ running: false, start: now, pause: now, server_time: now }, 0), false)
-  })
-
-  test('is false for a start that was seen before', () => {
-    equal(isLiveFreshStart({ running: true, start: now, pause: now, server_time: now + 50 }, now), false)
-  })
-
-  test('is false for an old start, as on connect or reconnect', () => {
-    equal(isLiveFreshStart({ running: true, start: now, pause: now, server_time: now + 30_000 }, 0), false)
-  })
+test('isLiveFreshStart', () => {
+  equal(check(true, now, now, now + 50), true, 'just started')
+  equal(check(true, now + 400, now + 400, now), true, 'sync to clock, a bit in the future')
+  equal(check(true, now - 30_000, now - 10_000, now), false, 'resume')
+  equal(check(false, now, now, now), false, 'stopped')
+  equal(check(true, now, now, now + 30_000), false, 'old, as on a reconnect')
 })

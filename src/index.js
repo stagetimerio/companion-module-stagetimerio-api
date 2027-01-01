@@ -1,10 +1,9 @@
 import { InstanceBase, runEntrypoint, InstanceStatus } from '@companion-module/base'
 import { UpgradeScripts } from './upgrades.js'
 import { initialConfig, validateConfig, configFields } from './config.js'
-import { initialState, updateConnectionState, updateMessageState, updateTimingState, startClock, stopClock } from './state.js'
+import { createState, startClock, stopClock } from './state.js'
 import { ApiClient } from './api.js'
-import { socketStart, socketStop } from './socket.js'
-import { timingStreamStart, timingStreamStop } from './timingStream.js'
+import { connectionStart, connectionStop } from './connection.js'
 import { loadActions } from './actions.js'
 import { loadFeedbacks } from './feedbacks.js'
 import { loadVariables } from './variables.js'
@@ -17,7 +16,10 @@ import { clearActionResults } from './actionErrors.js'
 export class ModuleInstance extends InstanceBase {
 
   config = initialConfig
-  state = initialState
+  state = createState()
+
+  /** @type {View | null} What Companion shows now */
+  view = null
 
   /** @type {ApiClient | null} */
   apiClient = null
@@ -46,39 +48,29 @@ export class ModuleInstance extends InstanceBase {
    * @returns {Promise<void>}
    */
   async configure (config) {
+    connectionStop()
+    this.config = config
+    this.apiClient = new ApiClient(config)
+    // The data of a different room must not stay
+    clearTimeout(this.flashTimer)
+    this.state = createState()
+
+    loadVariables(this)
+    startClock(this)
+    loadActions(this)
+    loadFeedbacks(this)
+    loadPresets(this)
+    // New settings start clean: no warning signs, empty `lastActionError`
+    clearActionResults(this)
+
     try {
       validateConfig(config)
     } catch (error) {
       this.updateStatus(InstanceStatus.BadConfig)
-      if(error instanceof Error) {
-        this.log('error', error.message)
-      }
+      this.log('error', error.message)
+      return
     }
-
-    this.config = config
-    this.apiClient = new ApiClient(config)
-
-    try {
-      socketStart(this)
-      loadActions(this)
-      loadFeedbacks(this)
-      loadVariables(this)
-      loadPresets(this)
-      // New settings start clean: no warning signs, empty `lastActionError`
-      clearActionResults(this)
-
-      updateConnectionState.call(this, this.state.connection.isConnected)
-      // The API only emits a `message` event when a message is active, so seed
-      // the message variables to keep them from showing up as undefined.
-      updateMessageState.call(this)
-      updateTimingState.call(this, null)
-      startClock.call(this)
-      timingStreamStart(this)
-    } catch (error) {
-      if(error instanceof Error) {
-        throw new Error(`Failed to start. Error: ${error.message}`)
-      }
-    }
+    connectionStart(this)
   }
 
   getConfigFields () {
@@ -86,9 +78,9 @@ export class ModuleInstance extends InstanceBase {
   }
 
   async destroy () {
-    socketStop()
-    timingStreamStop()
+    connectionStop()
     stopClock()
+    clearTimeout(this.flashTimer)
   }
 }
 

@@ -1,4 +1,5 @@
-import { feedbackType, feedbacks } from './feedbacks.js'
+import { feedbacks } from './feedbacks.js'
+import { feedbackType } from './feedbackTypes.js'
 import { colors, icons } from './assets.js'
 import { variableType } from './variables.js'
 import { actionIdType } from './actions.js'

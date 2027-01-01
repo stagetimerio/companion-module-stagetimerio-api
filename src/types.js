@@ -25,11 +25,6 @@
 /** @typedef {Object<string, import('@companion-module/base').CompanionPresetFeedback>} PresetFeedbacks */
 
 //
-// External type aliases
-//
-/** @typedef {import('socket.io-client').Socket} Socket */
-
-//
 // Module types
 //
 
@@ -44,85 +39,81 @@
  * @property { string } apiUrl
  */
 
+//
+// API v2. The full description is in the OpenAPI document of the API.
+//
+
 /**
- * Stagetimer.io API response type
- *
  * @typedef {object} ApiResponse
- * @property {boolean} ok
  * @property {string} message
- * @property { RoomData | StatusData | TimerData | Array<Object> } [data]
+ * @property {any} data
+ * @property {{ timers: Timer[] }} [included]
+ * @property {{ server_time: number }} meta
  */
 
 /**
- * API response for a Status
- *
- * @typedef {object} StatusData
- * @property {'playback_status'} _model
- * @property {Date} _updated_at
- * @property {string} timer_id
+ * @typedef {object} Timeset
  * @property {boolean} running
- * @property {number} start
- * @property {number} finish
- * @property {number} pause
- * @property {number} server_time
+ * @property {number} kickoff
+ * @property {number} deadline
+ * @property {number} last_stop
+ * @property {number | null} warped_deadline - only for TIME_WARP
  */
 
 /**
- * API response for a Room
- *
- * @typedef {object} RoomData
- * @property {string} _id
- * @property {'room'} _model
- * @property {Date} _updated_at
- * @property {string} name
+ * @typedef {object} Status
+ * @property {string} room_id
+ * @property {Timeset} timeset
+ * @property {LiveTimer | null} active_timer
+ * @property {LiveTimer | null} next_timer
+ * @property {(Omit<Message, 'index'> & { fullscreen: boolean })[]} active_messages
  * @property {boolean} blackout
- * @property {boolean} focus_message
  * @property {boolean} on_air
- * @property {string} logo
- * @property {string} timezone
- * @property {'+'|'-'} [overtime_prefix]
- * @property {'continue'|'stop'|'hide'} [overtime_behavior]
- * @property {string} [tod_format]
  */
 
 /**
- * API response for a Timer
- *
- * @typedef {object} TimerData
- * @property {string} _id
- * @property {'timer'} _model
- * @property {Date} _updated_at
+ * @typedef {object} LiveTimer
+ * @property {string} id
  * @property {string} name
  * @property {string} speaker
- * @property {string} notes
- * @property {string} duration
+ * @property {string} type
  * @property {string} appearance
- * @property {number} wrap_up_yellow
- * @property {number} wrap_up_red
- * @property {number} start_time
- * @property {number} start_time_uses_date
- * @property {string | null} index - number as the controller shows it, for example `2.1`
- * @property {{ _id: string, title: string, color: string | null } | null} group
- * @property {{ name: string, color: string }[]} labels
- * @property {Record<string, unknown>} fields
+ * @property {number} duration_ms
+ * @property {number} yellow_ms
+ * @property {number} red_ms
+ * @property {string | null} cue_number - number as the controller shows it, for example `2.1`
+ * @property {{ id: string, title: string, color: string | null } | null} group
  */
 
 /**
- * Module state object
- *
- * @typedef {object} State
- * @property {RoomState} room
- * @property {ViewerState} viewer
- * @property {PlaybackState} playback_status
- * @property {TimerState} timer
- * @property {StartSignalState} start_signal
- * @property {RoomTiming | null} timing
- * @property {ReturnType<import('./overUnder.js').computeOverUnder>} over_under
- * @property {MessageState} message
+ * @typedef {LiveTimer & {
+ *   notes: string,
+ *   labels: { name: string, color: string }[],
+ *   start_time: string | null,
+ *   fields: Record<string, unknown>,
+ * }} Timer
  */
 
 /**
- * The `timing` event of API v2. All instants are in epoch ms.
+ * @typedef {object} Message
+ * @property {string} id
+ * @property {number} index - from 1
+ * @property {string} text
+ * @property {string} color
+ * @property {boolean} bold
+ * @property {boolean} uppercase
+ */
+
+/**
+ * @typedef {object} Room
+ * @property {string} id
+ * @property {string} name
+ * @property {string} timezone
+ * @property {{ tod_format: string, overtime_prefix: '+' | '-', behavior: 'continue' | 'stop' | 'hide' }} settings
+ */
+
+/**
+ * All instants are in epoch ms.
  *
  * @typedef {object} RoomTiming
  * @property {'ready' | 'live' | 'ended'} state
@@ -132,74 +123,41 @@
  * @property {number | null} over_under_ms
  * @property {'over' | 'on_time' | 'under' | null} over_under
  * @property {number} tolerance_ms
- * @property {number} [serverTimeDiff]
  */
 
-/**
- * @typedef {object} StartSignalState
- * @property {number} lastSeenStart
- * @property {{ timerId: string, startedAt: number } | null} pending
- */
+//
+// State
+//
+
+/** @typedef {{ room: Room, timers: Timer[], messages: Message[] }} Snapshot */
 
 /**
- * @typedef {object} RoomState
- * @property {string} [roomId]
- * @property {string} [roomName]
- * @property {boolean} roomBlackout
- * @property {boolean} roomFocus
- * @property {boolean} roomOnAir
- * @property {string} roomTimezone
- * @property {string} roomOvertimePrefix
- * @property {string} roomOvertimeBehavior
- * @property {string} roomTodFormat
- */
-
-/**
- * @typedef {object} PlaybackState
- * @property {string} currentTimerId
- * @property {boolean} isRunning
- * @property {number} kickoff
- * @property {number} deadline
- * @property {number} lastStop
+ * @typedef {object} State
+ * @property {boolean} isConnected
  * @property {number} serverTimeDiff
- * @property {number} [totalAsMs]
- * @property {string} [totalAsHuman]
- * @property {number} [remainingAsMs]
- * @property {string} [remainingAsHuman]
- * @property {string} [remainingHours]
- * @property {string} [remainingMinutes]
- * @property {string} [remainingSeconds]
- * @property {import('./state.js').timerPhases} [phase]
- */
-
-/**
- * @typedef {object} ViewerState
+ * @property {Room | null} room
+ * @property {Status | null} status
+ * @property {Map<string, Timer>} timers
+ * @property {Map<string, Message>} messages
+ * @property {RoomTiming | null} timing
  * @property {boolean} isFlashing
+ * @property {number | null} lastStartedAt
  */
 
 /**
- * @typedef {object} MessageState
- * @property {string} [_id]
- * @property {boolean} showing
- * @property {string} text
- * @property {string} color
- * @property {boolean} bold
- * @property {boolean} uppercase
+ * @typedef {object} View
+ * @property {Record<string, string | number | boolean | undefined>} variables
+ * @property {Record<string, string | boolean | null>} feedbacks - each feedback is checked when its value changes
+ * @property {string[]} newSlugs - fields that have no variable yet
  */
 
 /**
- * @typedef {object} TimerState
- * @property {string} [_id]
- * @property {string} name
- * @property {string} notes
- * @property {string} speaker
- * @property {string} duration
- * @property {string} appearance
- * @property {number} wrap_up_yellow
- * @property {number} wrap_up_red
- * @property {string | null} [index]
- * @property {{ _id: string, title: string, color: string | null } | null} [group]
- * @property {Record<string, unknown>} [fields]
+ * @typedef {object} ActionContext
+ * @property {CompanionOptionValues} options
+ * @property {import('./api.js').ApiClient} api
+ * @property {(verb: string, body?: object) => Promise<ApiResponse>} control - a live action, for example `start`
+ * @property {(response: ApiResponse) => ApiResponse} useStatus
+ * @property {() => Promise<State>} readState - after all earlier actions
  */
 
 /**

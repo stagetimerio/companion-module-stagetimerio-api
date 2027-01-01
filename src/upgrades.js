@@ -34,8 +34,25 @@ export const durationFieldsToText = numberOptionsToText(['hours', 'minutes', 'se
 /** v2.9.0: wrap up yellow and red accept variables */
 export const wrapUpFieldsToText = numberOptionsToText(['wrap_up_yellow', 'wrap_up_red'])
 
+/**
+ * v3.0.0: the module uses API v2. It flashes 20 times at most.
+ *
+ * @type {import('@companion-module/base').CompanionStaticUpgradeScript<StagetimerConfig>}
+ */
+export const apiV1ToV2 = (_context, { config, actions }) => {
+  const isOldUrl = /\/v1\/$/.test(config?.apiUrl ?? '')
+  const updatedActions = actions.filter(({ actionId, options }) => actionId === 'start_flashing' && options.count > 20)
+  for (const { options } of updatedActions) options.count = 20
+  return {
+    updatedConfig: isOldUrl ? { ...config, apiUrl: config.apiUrl.replace(/\/v1\/$/, '/v2/') } : null,
+    updatedActions,
+    updatedFeedbacks: [],
+  }
+}
+
 /** Upgrade scripts run in order and are tracked by index: only ever append */
 export const UpgradeScripts = [
   durationFieldsToText,
   wrapUpFieldsToText,
+  apiV1ToV2,
 ]

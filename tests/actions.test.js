@@ -1,87 +1,14 @@
 import { describe, test } from 'node:test'
-import { deepEqual, equal, throws } from 'node:assert/strict'
+import { deepEqual, equal } from 'node:assert/strict'
 
-import { assignTruthyOptionsToParams, loadActions, messageIndexOrVariableRegex, normalizeWholeNumberParams, resolveTargetParams, timerIndexOrVariableRegex, wholeNumberOrVariableRegex } from '../src/actions.js'
-import { UpgradeScripts, durationFieldsToText, wrapUpFieldsToText } from '../src/upgrades.js'
+import { loadActions, messageIndexOrVariableRegex, timerIndexOrVariableRegex, wholeNumberOrVariableRegex } from '../src/actions.js'
+import { UpgradeScripts, apiV1ToV2, durationFieldsToText, wrapUpFieldsToText } from '../src/upgrades.js'
 
-/** Helper mirroring what sendActionToApi() does with the action options */
-function toParams (options) {
-  const params = assignTruthyOptionsToParams(options)
-  resolveTargetParams(params)
-  return params
+function loadedInstance () {
+  const instance = { setActionDefinitions: (definitions) => { instance.definitions = definitions } }
+  loadActions(instance)
+  return instance
 }
-
-describe('actions.assignTruthyOptionsToParams', () => {
-  test('filters undefined, null and false values', () => {
-    deepEqual(
-      assignTruthyOptionsToParams({ name: undefined, notes: null, focus: false, autostart: true, amount: '5s' }),
-      { autostart: true, amount: '5s' },
-    )
-  })
-
-  test('keeps empty strings, they are a valid value for text fields', () => {
-    deepEqual(assignTruthyOptionsToParams({ text: '', name: '' }), { text: '', name: '' })
-  })
-})
-
-describe('actions.resolveTargetParams', () => {
-  test('timer ID takes precedence over index', () => {
-    deepEqual(
-      toParams({ index: '1', timer_id: '63f59467d68bfdeef6b3bfc3' }),
-      { timer_id: '63f59467d68bfdeef6b3bfc3' },
-    )
-  })
-
-  test('index is used when no timer ID is set', () => {
-    deepEqual(toParams({ index: '4', timer_id: '' }), { index: '4' })
-  })
-
-  test('whitespace-only values are dropped', () => {
-    deepEqual(toParams({ index: '1', timer_id: '  ' }), { index: '1' })
-    deepEqual(toParams({ index: ' ', timer_id: ' abc ' }), { timer_id: 'abc' })
-  })
-
-  test('message ID takes precedence over index', () => {
-    deepEqual(
-      toParams({ index: '2', message_id: '63f59467d68bfdeef6b3bfc3', focus: true }),
-      { message_id: '63f59467d68bfdeef6b3bfc3', focus: true },
-    )
-  })
-
-  test('numeric index from actions saved with older module versions still works', () => {
-    deepEqual(toParams({ index: 1, timer_id: '' }), { index: 1 })
-    deepEqual(toParams({ index: 1, timer_id: 'abc' }), { timer_id: 'abc' })
-  })
-
-  test('leaves other empty text fields untouched', () => {
-    deepEqual(toParams({ index: '1', name: '', notes: '' }), { index: '1', name: '', notes: '' })
-  })
-})
-
-describe('actions.normalizeWholeNumberParams', () => {
-  test('turns text into whole numbers', () => {
-    const params = { hours: '1', minutes: ' 30 ', seconds: 0, wrap_up_yellow: '90', wrap_up_red: '0', name: 'x' }
-    normalizeWholeNumberParams(params)
-    deepEqual(params, { hours: 1, minutes: 30, seconds: 0, wrap_up_yellow: 90, wrap_up_red: 0, name: 'x' })
-  })
-
-  test('drops blank values', () => {
-    const params = { hours: '', minutes: '10', wrap_up_red: ' ' }
-    normalizeWholeNumberParams(params)
-    deepEqual(params, { minutes: 10 })
-  })
-
-  test('rejects values that are not whole numbers of 0 or more', () => {
-    throws(() => normalizeWholeNumberParams({ minutes: 'abc' }), /Invalid minutes/)
-    throws(() => normalizeWholeNumberParams({ seconds: '-5' }), /Invalid seconds/)
-    throws(() => normalizeWholeNumberParams({ hours: '1.5' }), /Invalid hours/)
-    throws(() => normalizeWholeNumberParams({ minutes: '$(internal:unknown)' }), /Invalid minutes/)
-    throws(() => normalizeWholeNumberParams({ wrap_up_yellow: '-1' }), /Invalid wrap_up_yellow/)
-    for (const odd of ['0x10', '1e3', '0b11', '+7', '10.0']) {
-      throws(() => normalizeWholeNumberParams({ seconds: odd }), /Invalid seconds/, odd)
-    }
-  })
-})
 
 describe('upgrades.durationFieldsToText', () => {
   test('stores old number values as text on create/update timer actions', () => {
@@ -116,57 +43,35 @@ describe('upgrades.wrapUpFieldsToText', () => {
   })
 
   test('the scripts stay in release order', () => {
-    deepEqual(UpgradeScripts, [durationFieldsToText, wrapUpFieldsToText])
+    deepEqual(UpgradeScripts, [durationFieldsToText, wrapUpFieldsToText, apiV1ToV2])
   })
 })
 
-/** Loads the action definitions into a fake instance that records API calls and logs */
-function fakeInstance () {
-  const instance = {
-    config: {},
-    definitions: {},
-    sent: [],
-    logs: [],
-    apiClient: { send: async (actionId, params) => { instance.sent.push({ actionId, params }); return { message: 'ok' } } },
-    log: (level, text) => instance.logs.push({ level, text }),
-    setActionDefinitions: (definitions) => { instance.definitions = definitions },
-    variables: {},
-    feedbackChecks: [],
-    setVariableValues: (values) => Object.assign(instance.variables, values),
-    checkFeedbacks: (...ids) => instance.feedbackChecks.push(...ids),
-  }
-  loadActions(instance)
-  return instance
-}
+describe('upgrades.apiV1ToV2', () => {
+  const upgrade = (config, actions = []) => apiV1ToV2({ currentConfig: {} }, { config, secrets: null, actions, feedbacks: [] })
+
+  test('moves the API URL, also of the desktop app, and only once', () => {
+    equal(upgrade({ roomId: 'X', apiUrl: 'https://api.stagetimer.io/v1/' }).updatedConfig.apiUrl, 'https://api.stagetimer.io/v2/')
+    equal(upgrade({ apiUrl: 'http://192.168.1.5:3000/api/v1/' }).updatedConfig.apiUrl, 'http://192.168.1.5:3000/api/v2/')
+    equal(upgrade({ apiUrl: 'https://api.stagetimer.io/v2/' }).updatedConfig, null)
+    equal(upgrade(null).updatedConfig, null)
+  })
+
+  test('limits the flashes', () => {
+    const actions = [{ id: 'a', actionId: 'start_flashing', options: { count: 999 } }, { id: 'b', actionId: 'start_flashing', options: { count: 3 } }]
+    deepEqual(upgrade(null, actions).updatedActions, [{ id: 'a', actionId: 'start_flashing', options: { count: 20 } }])
+  })
+})
 
 describe('actions: create/update timer durations', () => {
   test('hours, minutes, seconds and wrap-ups are textinputs with useVariables, so Companion 4.1+ resolves variables in them', () => {
-    const { definitions } = fakeInstance()
+    const { definitions } = loadedInstance()
     for (const actionId of ['create_timer', 'update_timer']) {
       for (const key of ['hours', 'minutes', 'seconds', 'wrap_up_yellow', 'wrap_up_red']) {
         const field = definitions[actionId].options.find((option) => option.id === key)
         deepEqual([field.type, field.useVariables, field.regex], ['textinput', true, wholeNumberOrVariableRegex], `${actionId}.${key}`)
       }
     }
-  })
-
-  test('resolved values are sent as numbers, blank ones are left out', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.update_timer.callback({ actionId: 'update_timer', options: { index: '2', hours: '', minutes: '5', seconds: '30' } })
-    deepEqual(instance.sent, [{ actionId: 'update_timer', params: { index: '2', minutes: 5, seconds: 30 } }])
-  })
-
-  test('create timer sends the preset defaults as numbers', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.create_timer.callback({ actionId: 'create_timer', options: { hours: '0', minutes: '10', seconds: '0', wrap_up_yellow: '60', wrap_up_red: '15' } })
-    deepEqual(instance.sent[0].params, { hours: 0, minutes: 10, seconds: 0, wrap_up_yellow: 60, wrap_up_red: 15 })
-  })
-
-  test('a value that is not a whole number logs an error and sends nothing', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.update_timer.callback({ actionId: 'update_timer', options: { index: '1', minutes: '$NA' } })
-    deepEqual(instance.sent, [])
-    deepEqual(instance.logs.filter((l) => l.level === 'error').map((l) => /Invalid minutes/.test(l.text)), [true])
   })
 })
 
@@ -188,45 +93,9 @@ describe('actions.wholeNumberOrVariableRegex', () => {
   })
 })
 
-describe('actions: (Default) dropdowns', () => {
-  test('the Create timer preset options do not send the (Default) choices', async () => {
-    const instance = fakeInstance()
-    const options = { hours: '0', minutes: '10', seconds: '0', wrap_up_yellow: '60', wrap_up_red: '0', appearance: 0, type: 0, trigger: 0 }
-    await instance.definitions.create_timer.callback({ actionId: 'create_timer', options })
-    deepEqual(instance.sent, [{ actionId: 'create_timer', params: { hours: 0, minutes: 10, seconds: 0, wrap_up_yellow: 60, wrap_up_red: 0 } }])
-  })
-
-  test('a chosen value is sent', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.update_timer.callback({ actionId: 'update_timer', options: { index: '1', appearance: 'COUNTUP', type: 0, trigger: 'LINKED' } })
-    deepEqual(instance.sent[0].params, { index: '1', appearance: 'COUNTUP', trigger: 'LINKED' })
-  })
-
-  test('Create message does not send the (Default) color', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.create_message.callback({ actionId: 'create_message', options: { text: 'Hi', color: 0 } })
-    await instance.definitions.create_message.callback({ actionId: 'create_message', options: { text: 'Hi', color: 'red' } })
-    deepEqual(instance.sent.map((s) => s.params), [{ text: 'Hi' }, { text: 'Hi', color: 'red' }])
-  })
-})
-
 describe('actions: Update timer leaves empty fields alone', () => {
-  const empty = { name: '', speaker: '', notes: '', start_time: '', finish_time: '' }
-
-  test('empty text fields are not sent, so the timer keeps its values', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.update_timer.callback({ actionId: 'update_timer', options: { index: '2', ...empty, minutes: '10', clear_empty: false } })
-    deepEqual(instance.sent[0].params, { index: '2', minutes: 10 })
-  })
-
-  test('with Clear empty fields on, empty text fields are sent to clear them', async () => {
-    const instance = fakeInstance()
-    await instance.definitions.update_timer.callback({ actionId: 'update_timer', options: { index: '2', ...empty, name: 'Keynote', clear_empty: true } })
-    deepEqual(instance.sent[0].params, { index: '2', name: 'Keynote', speaker: '', notes: '', start_time: '', finish_time: '' })
-  })
-
   test('a new Update timer button starts with empty duration and wrap-up fields, Create timer keeps its defaults', () => {
-    const { definitions } = fakeInstance()
+    const { definitions } = loadedInstance()
     const defaults = (actionId) => Object.fromEntries(definitions[actionId].options
       .filter((o) => ['hours', 'minutes', 'seconds', 'wrap_up_yellow', 'wrap_up_red', 'clear_empty'].includes(o.id))
       .map((o) => [o.id, o.default]))
@@ -243,7 +112,7 @@ function companionRegex (str) {
 
 describe('actions: index fields', () => {
   test('every index field has the regex for its kind', () => {
-    const { definitions } = fakeInstance()
+    const { definitions } = loadedInstance()
     let timerFields = 0
     let messageFields = 0
     for (const [actionId, def] of Object.entries(definitions)) {
@@ -281,7 +150,7 @@ describe('actions: dropdown labels', () => {
     .map((o) => [o.id, o.choices[0]]))
 
   test('Update timer reads (Unchanged), Create timer and Create message read (Default)', () => {
-    const { definitions } = fakeInstance()
+    const { definitions } = loadedInstance()
     const unchanged = { id: 0, label: '(Unchanged)' }
     const dflt = { id: 0, label: '(Default)' }
     deepEqual(firstChoices(definitions, 'update_timer'), { appearance: unchanged, type: unchanged, trigger: unchanged })

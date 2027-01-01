@@ -1,7 +1,8 @@
 import { describe, test } from 'node:test'
 import { equal, deepEqual } from 'node:assert/strict'
 
-import { formatTimeDisplay, dhmsToFormatted } from '../src/utils/index.js'
+import { dhmsToFormatted } from '../src/utils/dhmsToFormatted.js'
+import { formatTimeDisplay } from '../src/utils/formatTimeDisplay.js'
 import { formatTod } from '../src/utils/formatTod.js'
 import { millisecondsToDhms } from '../src/timeutils/index.js'
 import { timerAppearances } from '../src/config.js'
@@ -9,7 +10,7 @@ import { timerAppearances } from '../src/config.js'
 const sec = /** @param {number} s */ s => s * 1000
 const min = /** @param {number} m */ m => sec(m) * 60
 
-const timeset = /** @param {number} remainingAsMs */ remainingAsMs => /** @type {any} */({ totalAsMs: min(5), remainingAsMs })
+const timeset = /** @param {number} remainingMs */ remainingMs => ({ totalMs: min(5), remainingMs })
 
 describe('formatTod', () => {
   // 2026-11-17 14:05:09 UTC = 15:05:09 in Berlin

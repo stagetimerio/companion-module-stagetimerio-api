@@ -6,19 +6,19 @@ A [Bitfocus Companion](https://bitfocus.io/companion) module for controlling [St
 
 - **Transport controls** – Start, stop, reset, next, previous, add/subtract time
 - **Timer actions** – Control specific timers by ID
-- **Viewer controls** – Flash screen, blackout mode, focus mode
+- **Viewer controls** – Flash screen, blackout mode, ON AIR
 - **Message actions** – Show, hide, toggle, and create messages
 - **Real-time feedback** – Playback state, timer phases (yellow/red warnings), viewer modes, and a warning sign on buttons whose action failed
 - **Variables** – Room info, current/next timer details, time display values
 - **Presets** – Pre-configured buttons for common operations
 
-The module connects via the [Stagetimer HTTP RPC API](https://stagetimer.io/docs/api-v1) and [Socket.io endpoint](https://stagetimer.io/docs/api-v1/#socket-io-endpoint) for real-time updates.
+The module uses the [Stagetimer API v2](https://stagetimer.io/docs/api-v2/): requests for the actions, and one event stream for all live data.
 
 ## Usage
 
 See [HELP.md](./companion/HELP.md) for configuration and usage instructions.
 
-**Requirements:** Companion 4.2 or newer, a Stagetimer Pro or Premium plan, a Room ID and an API Key.
+**Requirements:** Companion 4.2 or newer, a Stagetimer account, a Room ID and an API Key.
 
 **Companion compatibility:** `@companion-module/base` stays on `~1.14` (module API 1.14, Companion 4.2+). We move to base 2.x (Companion 4.3+) on or after **2027-04-19**, one year after Companion 4.3 shipped.
 

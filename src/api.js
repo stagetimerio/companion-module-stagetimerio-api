@@ -1,104 +1,87 @@
 import { userAgent } from './userAgent.js'
 
-// Custom error
-class NetworkError extends Error {
-  get name () {
-    return this.constructor.name
+/** Companion gives up on an action after 5 seconds */
+const TIMEOUT_MS = 4900
+
+/** A request that failed. The message is for people. */
+export class ApiError extends Error {
+
+  /**
+   * @param {string} message
+   * @param {{ status?: number, code?: string, retryAfterMs?: number }} [details]
+   */
+  constructor (message, { status, code, retryAfterMs } = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.retryAfterMs = retryAfterMs
   }
 }
 
-class HttpError extends Error {
+/** Client for the HTTP endpoints of the Stagetimer.io API v2 */
+export class ApiClient {
 
-  /** @param {Response} response */
-  constructor (response) {
-    super(`${response.status} ${response.statusText}`)
+  /** @param {StagetimerConfig} config */
+  constructor ({ apiUrl, apiKey, roomId }) {
+    this.apiUrl = apiUrl
+    this.apiKey = apiKey
+    this.roomId = roomId
   }
 
-  get name () {
-    return this.constructor.name
+  /** @returns {Record<string, string>} */
+  get headers () {
+    return { Authorization: `Bearer ${this.apiKey}`, 'User-Agent': userAgent }
   }
-}
 
-class ApiError extends Error {
-  get name () {
-    return this.constructor.name
+  /**
+   * @param {'GET' | 'POST' | 'PATCH'} method
+   * @param {string} path - below the API URL
+   * @param {object} [body]
+   * @returns {Promise<ApiResponse>}
+   * @throws {ApiError}
+   */
+  async send (method, path, body) {
+    const response = await this.#fetch(`${this.apiUrl}${path}`, {
+      method,
+      headers: { ...this.headers, ...(body && { 'Content-Type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    if (!response.ok) throw await readProblem(response)
+    return await response.json()
+  }
+
+  /**
+   * @param {'GET' | 'POST' | 'PATCH'} method
+   * @param {string} path - below the room, for example `/timers`
+   * @param {object} [body]
+   * @returns {Promise<ApiResponse>}
+   * @throws {ApiError}
+   */
+  sendToRoom (method, path, body) {
+    return this.send(method, `rooms/${this.roomId}${path}`, body)
+  }
+
+  async #fetch (url, options) {
+    try {
+      return await fetch(url, options)
+    } catch (error) {
+      if (error.name === 'TimeoutError') throw new ApiError('Request took longer than 5s and timed out')
+      throw new ApiError('There is a problem with the connection')
+    }
   }
 }
 
 /**
- * API Client class for communicating with the Stagetimer.io HTTP RPC API (v1)
+ * @param {Response} response
+ * @returns {Promise<ApiError>}
  */
-export class ApiClient {
-
-  /**
-   * API Client constructor. Configured with the same
-   * API URL, key, and room ID from the module config
-   *
-   * @param {StagetimerConfig} config
-   */
-  constructor (config) {
-    this.apiUrl = config.apiUrl
-    this.apiKey = config.apiKey
-    this.roomId = config.roomId
-    return this
-  }
-
-  /**
-   * Sends an action to the Stagetimer API
-   *
-   * @param {string} path
-   * @param {object} queryParams
-   * @returns {Promise<ApiResponse>}
-   */
-  async send (path = '', queryParams = {}) {
-    try {
-
-      const params = {
-        room_id: this.roomId,
-        api_key: this.apiKey,
-        ...queryParams,
-      }
-
-      let query = ''
-      query = new URLSearchParams(params).toString()
-      query = query && `?${query}`
-
-      const url = `${this.apiUrl}${path}${query}`
-      console.info('[API] Request:', path, 'API key:', this.apiKey ? 'present' : 'missing')
-
-      const response = await fetch(url, {
-        headers: { 'User-Agent': userAgent },
-        // Time out before the default Companion IPC action timeout
-        signal: AbortSignal.timeout(4900),
-      })
-
-      if (!response.ok) {
-
-        // Handle both JSON and non-JSON response body
-        const maybeJSON = await response.json().catch(() => {
-          throw new HttpError(response)
-        })
-
-        throw new ApiError(maybeJSON.message)
-      }
-
-      return await response.json()
-
-    } catch (error) {
-      if (!(error instanceof Error)) { throw new Error }
-      switch (error.name) {
-        // Handle the timeout with a friendly message
-        case 'TimeoutError':
-          throw new NetworkError('Request took longer than 5s and timed out')
-
-        // fetch() throws TypeError on network problems
-        case 'TypeError':
-          throw new NetworkError('There is a problem with the connection')
-
-        // Pass errors through
-        default:
-          throw error
-      }
-    }
-  }
+export async function readProblem (response) {
+  const { status } = response
+  const retryAfterMs = Number(response.headers.get('retry-after')) * 1000 || undefined
+  const problem = await response.json().catch(() => null)
+  if (problem?.code) return new ApiError(problem.detail ?? problem.title, { status, code: problem.code, retryAfterMs })
+  const host = new URL(response.url).host
+  return new ApiError(status === 404 ? `${host} has no API v2. Check the API URL` : `${host} answered ${status}`, { status, retryAfterMs })
 }
