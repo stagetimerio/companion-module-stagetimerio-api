@@ -63,7 +63,7 @@ const handlers = {
   update_timer: async ({ api, options, readState }) => {
     const timerId = await findTimerId(options, readState)
     const { room, timers } = await readState()
-    const body = toTimerBody(options, { timezone: room.timezone, durationMs: timers.get(timerId)?.duration_ms })
+    const body = toTimerBody(options, { timezone: room.timezone, durationMs: timers.get(timerId)?.duration_ms ?? undefined })
     return await api.sendToRoom('PATCH', `/timers/${encodeURIComponent(timerId)}`, body)
   },
 

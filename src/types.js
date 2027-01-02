@@ -60,7 +60,7 @@
  * @property {number | null} ends_at - only while it runs
  * @property {number | null} remaining_ms - only while it does not run
  * @property {number} total_ms
- * @property {number} speed - not 1 only for TIME_WARP
+ * @property {number} speed - not 1 only for time_warp
  */
 
 /**
@@ -81,9 +81,8 @@
  * @property {string} speaker
  * @property {string} type
  * @property {string} appearance
- * @property {number} duration_ms
- * @property {number} yellow_ms
- * @property {number} red_ms
+ * @property {number | null} duration_ms - null for finish_time
+ * @property {{ yellow: { at_ms: number }, red: { at_ms: number } }} wrap_up
  * @property {string | null} cue_number - number as the controller shows it, for example `2.1`
  * @property {{ id: string, title: string, color: string | null } | null} group
  */

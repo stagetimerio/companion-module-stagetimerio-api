@@ -25,14 +25,14 @@ export const timerPhases = {
 
 /**
  * @param {number} remainingMs
- * @param {{ yellow_ms?: number, red_ms?: number } | null} timer
+ * @param {Pick<LiveTimer, 'wrap_up'> | null} timer
  * @returns {timerPhases}
  */
 export function getTimerPhase (remainingMs, timer) {
   if (remainingMs < 0) return timerPhases.negative
   if (remainingMs <= 0) return timerPhases.zero
-  if (remainingMs <= (timer?.red_ms ?? 0)) return timerPhases.red
-  if (remainingMs <= (timer?.yellow_ms ?? 0)) return timerPhases.yellow
+  if (remainingMs <= (timer?.wrap_up.red.at_ms ?? 0)) return timerPhases.red
+  if (remainingMs <= (timer?.wrap_up.yellow.at_ms ?? 0)) return timerPhases.yellow
   return timerPhases.default
 }
 
@@ -135,7 +135,7 @@ export function createView (state, localNow, knownSlugs = new Set()) {
  */
 function timerVariables (prefix, timer, todFormat) {
   const labels = timer?.labels ?? []
-  const duration = timer ? dhmsToFormatted(millisecondsToDhms(timer.duration_ms)).human : ''
+  const duration = timer?.duration_ms != null ? dhmsToFormatted(millisecondsToDhms(timer.duration_ms)).human : ''
   // The API sends the clock time of the room, so no timezone is needed
   const start = timer?.start_time ? new Date(`1970-01-01T${timer.start_time}Z`) : null
   const timezone = 'UTC'

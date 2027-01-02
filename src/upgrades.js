@@ -34,18 +34,36 @@ export const durationFieldsToText = numberOptionsToText(['hours', 'minutes', 'se
 /** v2.9.0: wrap up yellow and red accept variables */
 export const wrapUpFieldsToText = numberOptionsToText(['wrap_up_yellow', 'wrap_up_red'])
 
+const V2_WORDS = {
+  COUNTDOWN: 'countdown',
+  COUNTUP: 'count_up',
+  TOD: 'time_of_day',
+  COUNTDOWN_TOD: 'countdown_and_time_of_day',
+  COUNTUP_TOD: 'count_up_and_time_of_day',
+  HIDDEN: 'hidden',
+  DURATION: 'duration',
+  FINISH_TIME: 'finish_time',
+  MANUAL: 'manual',
+  LINKED: 'linked',
+  SCHEDULED: 'scheduled',
+}
+
 /**
- * v3.0.0: the module uses API v2. It flashes 20 times at most.
+ * v3.0.0: the module uses API v2. It flashes 20 times at most, and has new words for the choices of a timer.
  *
  * @type {import('@companion-module/base').CompanionStaticUpgradeScript<StagetimerConfig>}
  */
 export const apiV1ToV2 = (_context, { config, actions }) => {
   const isOldUrl = /\/v1\/$/.test(config?.apiUrl ?? '')
-  const updatedActions = actions.filter(({ actionId, options }) => actionId === 'start_flashing' && options.count > 20)
-  for (const { options } of updatedActions) options.count = 20
+  const flashes = actions.filter(({ actionId, options }) => actionId === 'start_flashing' && options.count > 20)
+  for (const { options } of flashes) options.count = 20
+  const timers = actions.filter(({ actionId, options }) => timerActionIds.has(actionId) && ['appearance', 'type', 'trigger'].some((key) => V2_WORDS[options[key]]))
+  for (const { options } of timers) {
+    for (const key of ['appearance', 'type', 'trigger']) options[key] = V2_WORDS[options[key]] ?? options[key]
+  }
   return {
     updatedConfig: isOldUrl ? { ...config, apiUrl: config.apiUrl.replace(/\/v1\/$/, '/v2/') } : null,
-    updatedActions,
+    updatedActions: [...flashes, ...timers],
     updatedFeedbacks: [],
   }
 }

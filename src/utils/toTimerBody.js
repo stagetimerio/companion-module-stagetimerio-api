@@ -1,3 +1,4 @@
+import { timerTypes } from '../config.js'
 import { millisecondsToDhms } from '../timeutils/index.js'
 import { DEFAULT_CHOICE_ID } from './createDropdownOptions.js'
 
@@ -35,12 +36,14 @@ export function toTimerBody (options, { timezone, durationMs = DEFAULT_DURATION_
   }
 
   const duration = toDuration(options, durationMs)
-  if (duration !== null) body.duration_ms = duration
+  // The API refuses a length for a timer that ends at a clock time. API v1 ignored it, and old buttons have both.
+  if (duration !== null && body.type !== timerTypes.FINISH_TIME) body.duration_ms = duration
 
   const yellow = toWholeNumber('wrap_up_yellow', options.wrap_up_yellow)
   const red = toWholeNumber('wrap_up_red', options.wrap_up_red)
-  if (yellow !== null) body.yellow_ms = yellow * 1000
-  if (red !== null) body.red_ms = red * 1000
+  if (yellow !== null || red !== null) {
+    body.wrap_up = { ...(yellow !== null && { yellow: { at_ms: yellow * 1000 } }), ...(red !== null && { red: { at_ms: red * 1000 } }) }
+  }
 
   const labels = toLabels(options)
   if (labels.length) body.labels = labels

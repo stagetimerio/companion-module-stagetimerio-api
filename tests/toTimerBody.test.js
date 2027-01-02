@@ -6,7 +6,7 @@ const timezone = 'Europe/Berlin'
 const empty = { name: '', speaker: '', notes: '', start_time: '', finish_time: '', hours: '', minutes: '', seconds: '', wrap_up_yellow: '', wrap_up_red: '', appearance: 0, type: 0, trigger: '0' }
 
 test('the preset of Create timer', () => {
-  deepEqual(toTimerBody({ ...empty, hours: '0', minutes: '10', seconds: '0', wrap_up_yellow: '60', wrap_up_red: '0' }, { timezone }), { duration_ms: 600_000, yellow_ms: 60_000, red_ms: 0 })
+  deepEqual(toTimerBody({ ...empty, hours: '0', minutes: '10', seconds: '0', wrap_up_yellow: '60', wrap_up_red: '0' }, { timezone }), { duration_ms: 600_000, wrap_up: { yellow: { at_ms: 60_000 }, red: { at_ms: 0 } } })
 })
 
 test('empty options change nothing, and `clear_empty` clears texts and times', () => {
@@ -37,4 +37,8 @@ test('toClockTime takes a clock time, and the date with time of old buttons', ()
   equal(toClockTime('2026-10-06T00:00:00+02:00', timezone), '00:00:00')
   equal(toClockTime('', timezone), null)
   for (const bad of ['soon', '11', '2026-10-06', '2026-99-99T00:00:00Z']) throws(() => toClockTime(bad, timezone), /Invalid time/, bad)
+})
+
+test('toTimerBody, a finish time button with a length from an old version', () => {
+  deepEqual(toTimerBody({ type: 'finish_time', finish_time: '10:00', minutes: '10' }, { timezone: 'UTC' }), { finish_time: '10:00:00', type: 'finish_time' })
 })

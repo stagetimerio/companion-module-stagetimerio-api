@@ -6,8 +6,8 @@ export const NOW = 1_800_000_000_000
 /** A timer of API v2 */
 export function timer (id, values = {}) {
   return {
-    id, name: '', speaker: '', notes: '', labels: [], type: 'DURATION', appearance: 'COUNTDOWN', trigger: 'MANUAL',
-    duration_ms: 600_000, start_time: null, finish_time: null, yellow_ms: 60_000, red_ms: 15_000, fields: {}, cue_number: '1', group: null,
+    id, name: '', speaker: '', notes: '', labels: [], type: 'duration', appearance: 'countdown', trigger: 'manual',
+    duration_ms: 600_000, start_time: null, finish_time: null, wrap_up: { yellow: { at_ms: 60_000 }, red: { at_ms: 15_000 } }, fields: {}, cue_number: '1', group: null,
     ...values,
   }
 }

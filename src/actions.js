@@ -1,4 +1,4 @@
-import { messageColorDropdownOptions, timerAppearanceDropdownOptions, timerAppearances, timerTriggers, timerTriggersDropdownOptions, timerTypes, timerTypesDropdownOptions } from './config.js'
+import { messageColorDropdownOptions, timerAppearanceDropdownOptions, timerTriggersDropdownOptions, timerTypesDropdownOptions } from './config.js'
 import { DEFAULT_CHOICE_ID } from './utils/index.js'
 import { recordActionResult } from './actionErrors.js'
 import { MAX_FLASHES, runAction } from './runAction.js'
@@ -269,7 +269,7 @@ const actionOptions = {
       id: 'appearance',
       type: 'dropdown',
       label: 'Timer appearance',
-      tooltip: `Defines how the timer is displayed. See the "Timer Appearances" page in the docs. Default: ${timerAppearances.COUNTDOWN}`,
+      tooltip: 'Defines how the timer is displayed. See the "Timer Appearances" page in the docs. Default: Countdown',
       choices: timerAppearanceDropdownOptions,
       default: 0,
     },
@@ -277,7 +277,7 @@ const actionOptions = {
       id: 'type',
       type: 'dropdown',
       label: 'Timer type',
-      tooltip: `Defines the type of timer, ie. how runtime length is handled. See the "Timer Types" page in the docs. Default: ${timerTypes.DURATION}`,
+      tooltip: 'Defines the type of timer, ie. how runtime length is handled. See the "Timer Types" page in the docs. Default: Duration',
       choices: timerTypesDropdownOptions,
       default: 0,
     },
@@ -285,7 +285,7 @@ const actionOptions = {
       id: 'trigger',
       type: 'dropdown',
       label: 'Timer trigger',
-      tooltip: `Defines how the timer is triggered (started). See the "Timer Triggers" page in the docs. Default: ${timerTriggers.MANUAL}`,
+      tooltip: 'Defines how the timer is triggered (started). See the "Timer Triggers" page in the docs. Default: Manual',
       choices: timerTriggersDropdownOptions,
       default: 0,
     },

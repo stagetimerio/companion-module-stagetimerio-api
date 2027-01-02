@@ -95,12 +95,12 @@ export const messageColorDropdownOptions = createDropdownOptions(messageColors)
  * @enum {string}
  */
 export const timerAppearances = {
-  COUNTDOWN    : 'COUNTDOWN',
-  COUNTUP      : 'COUNTUP',
-  TOD          : 'TOD',
-  COUNTDOWN_TOD: 'COUNTDOWN_TOD',
-  COUNTUP_TOD  : 'COUNTUP_TOD',
-  HIDDEN       : 'HIDDEN',
+  COUNTDOWN    : 'countdown',
+  COUNTUP      : 'count_up',
+  TOD          : 'time_of_day',
+  COUNTDOWN_TOD: 'countdown_and_time_of_day',
+  COUNTUP_TOD  : 'count_up_and_time_of_day',
+  HIDDEN       : 'hidden',
 }
 
 /**
@@ -125,11 +125,11 @@ export const timerAppearanceDropdownOptions = createDropdownOptions(timerAppeara
  * @enum {string}
  */
 export const timerTypes = {
-  DURATION: 'DURATION',
-  FINISH_TIME: 'FINISH_TIME',
+  DURATION: 'duration',
+  FINISH_TIME: 'finish_time',
 }
 
-export const timerTypesDropdownOptions = createDropdownOptions(timerTypes)
+export const timerTypesDropdownOptions = createDropdownOptions({ [timerTypes.DURATION]: 'Duration', [timerTypes.FINISH_TIME]: 'Finish Time' })
 
 /**
  * Enum of valid timer trigger
@@ -138,9 +138,9 @@ export const timerTypesDropdownOptions = createDropdownOptions(timerTypes)
  * @enum {string}
  */
 export const timerTriggers = {
-  MANUAL: 'MANUAL',
-  LINKED: 'LINKED',
-  SCHEDULED: 'SCHEDULED',
+  MANUAL: 'manual',
+  LINKED: 'linked',
+  SCHEDULED: 'scheduled',
 }
 
-export const timerTriggersDropdownOptions = createDropdownOptions(timerTriggers)
+export const timerTriggersDropdownOptions = createDropdownOptions({ [timerTriggers.MANUAL]: 'Manual', [timerTriggers.LINKED]: 'Linked', [timerTriggers.SCHEDULED]: 'Scheduled' })

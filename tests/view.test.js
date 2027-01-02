@@ -12,7 +12,7 @@ const withTimers = (active, next, playback) => ({
 })
 
 test('getTimerPhase', () => {
-  const values = { yellow_ms: 60_000, red_ms: 15_000 }
+  const values = { wrap_up: { yellow: { at_ms: 60_000 }, red: { at_ms: 15_000 } } }
   const phases = [180_000, 60_000, 15_000, 0, -1000].map((ms) => getTimerPhase(ms, values))
   deepEqual(phases, ['default', 'yellow', 'red', 'zero', 'negative'])
 })
@@ -56,7 +56,7 @@ describe('clock', () => {
 
 describe('current and next timer', () => {
   test('show the full timer, and fall back to the values of the status', () => {
-    const live = { id: 'b', name: 'Live', speaker: '', type: 'DURATION', appearance: 'COUNTDOWN', duration_ms: 60_000, yellow_ms: 0, red_ms: 0, cue_number: '2.1', group: null }
+    const live = { id: 'b', name: 'Live', speaker: '', type: 'duration', appearance: 'countdown', duration_ms: 60_000, wrap_up: { yellow: { at_ms: 0 }, red: { at_ms: 0 } }, cue_number: '2.1', group: null }
     const full = timer('a', { name: 'Full', notes: 'Hi', labels: [{ name: 'AV', color: '#ff0000' }, { name: 'VIP', color: '#00ff00' }], group: { id: 'g1', title: 'Keynotes', color: '#9f1239' } })
     const { variables } = view({ status: status({ active_timer: { ...live, id: 'a' }, next_timer: live }), timers: new Map([['a', full]]) })
     deepEqual([variables.currentTimerName, variables.currentTimerNotes, variables.currentTimerLabels, variables.currentTimerLabel3], ['Full', 'Hi', 'AV, VIP', ''])

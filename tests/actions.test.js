@@ -61,6 +61,12 @@ describe('upgrades.apiV1ToV2', () => {
     const actions = [{ id: 'a', actionId: 'start_flashing', options: { count: 999 } }, { id: 'b', actionId: 'start_flashing', options: { count: 3 } }]
     deepEqual(upgrade(null, actions).updatedActions, [{ id: 'a', actionId: 'start_flashing', options: { count: 20 } }])
   })
+
+  test('has the new words for the choices of a timer', () => {
+    const actions = [{ id: 'a', actionId: 'create_timer', options: { type: 'FINISH_TIME', appearance: 'COUNTUP_TOD', trigger: 0, name: 'MANUAL' } }]
+    deepEqual(upgrade(null, actions).updatedActions[0].options, { type: 'finish_time', appearance: 'count_up_and_time_of_day', trigger: 0, name: 'MANUAL' })
+    deepEqual(upgrade(null, actions).updatedActions, [])
+  })
 })
 
 describe('actions: create/update timer durations', () => {
