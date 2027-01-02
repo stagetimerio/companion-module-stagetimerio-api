@@ -160,6 +160,7 @@
  * @property {import('./api.js').ApiClient} api
  * @property {(verb: string, body?: object) => Promise<ApiResponse>} control - a live action, for example `start`
  * @property {(response: ApiResponse) => ApiResponse} useStatus
+ * @property {() => Promise<unknown>} waitForEarlier - until the API answered all earlier actions
  * @property {() => Promise<State>} readState - after all earlier actions
  */
 

@@ -17,9 +17,10 @@ const handlers = {
   // Transport
   start: ({ control }) => control('start'),
   stop: ({ control }) => control('pause'),
-  start_or_stop: async ({ control, readState }) => {
-    const { status } = await readState()
-    return await control(status.playback.state === 'running' ? 'pause' : 'start')
+  // Two presses in the same 50 ms can reach the API as one
+  start_or_stop: async ({ control, waitForEarlier }) => {
+    await waitForEarlier()
+    return await control('toggle-playback')
   },
   reset: ({ control, options }) => control('reset', { autostart: Boolean(options.autostart) }),
   next: ({ control, options }) => control('next', { autostart: Boolean(options.autostart) }),
@@ -42,8 +43,8 @@ const handlers = {
   toggle_focus: (context) => setFullscreen(context, (isFullscreen) => !isFullscreen),
 
   // Timer
-  start_timer: async ({ control, options, readState }) => await control('start', { timer_id: await findTimerId(options, readState) }),
-  reset_timer: async ({ control, options, readState }) => await control('reset', { timer_id: await findTimerId(options, readState) }),
+  start_timer: async ({ control, options }) => await control('start', toTimerTarget(options)),
+  reset_timer: async ({ control, options }) => await control('reset', toTimerTarget(options)),
   stop_timer: async ({ control, options, readState }) => {
     const timerId = await findTimerId(options, readState)
     const { status } = await readState()
@@ -110,6 +111,8 @@ export async function runAction (instance, actionId, options) {
   inFlight.set(instance, running)
   const earlier = [...running]
 
+  const waitForEarlier = () => Promise.allSettled(earlier)
+
   // The answer has the new status. So a second press on a toggle is right, also before the event comes.
   function useStatus (response) {
     if (instance.apiClient === api) applyEvent(instance, 'status', { status: response.data, server_time: response.meta.server_time })
@@ -121,8 +124,9 @@ export async function runAction (instance, actionId, options) {
     api,
     useStatus,
     control: async (verb, body = {}) => useStatus(await api.sendToRoom('POST', `/action:${verb}`, body)),
+    waitForEarlier,
     readState: async () => {
-      await Promise.allSettled(earlier)
+      await waitForEarlier()
       if (!instance.state.isConnected) {
         const [snapshot, status] = await Promise.all([loadSnapshot(api), api.sendToRoom('GET', '/status')])
         applySnapshot(instance, snapshot)
@@ -160,12 +164,17 @@ function hasTarget (options, idKey) {
   return Boolean(trimmed(options[idKey]) || trimmed(options.index))
 }
 
-/** The ID wins over the number. The API knows only IDs. */
-async function findTimerId (options, readState) {
+/** The ID wins over the number. */
+function toTimerTarget (options) {
   if (!hasTarget(options, 'timer_id')) throw new Error('Set a timer index or a timer ID')
   const id = trimmed(options.timer_id)
+  return id ? { timer_id: id } : { cue_number: trimmed(options.index) }
+}
+
+/** For the calls that take only an ID. */
+async function findTimerId (options, readState) {
+  const { timer_id: id, cue_number: number } = toTimerTarget(options)
   if (id) return id
-  const number = trimmed(options.index)
   const { timers } = await readState()
   const timer = [...timers.values()].find(({ cue_number: cueNumber }) => cueNumber === number)
   if (!timer) throw new Error(`The room has no timer with the number ${number}`)

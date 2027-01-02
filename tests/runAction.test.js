@@ -48,27 +48,35 @@ test('transport', async () => {
   deepEqual(await press('start_flashing', { count: 999 }), post('flash', { state: 'on', count: 20 }))
 })
 
-describe('start/stop', () => {
-  test('two fast presses start and stop, before any event comes', async () => {
-    const { instance, press } = setup()
-    const first = press('start_or_stop')
-    await runAction(instance, 'start_or_stop', {})
-    deepEqual((await first).map(([, path]) => path), ['/action:start', '/action:pause'])
-  })
+test('a second start/stop waits for the answer of the first', async () => {
+  const { instance } = setup()
+  let answer
+  const sendToRoom = instance.apiClient.sendToRoom.bind(instance.apiClient)
+  instance.apiClient.sendToRoom = async (...call) => { const response = await sendToRoom(...call); await new Promise((resolve) => { answer = resolve }); return response }
+  const presses = [runAction(instance, 'start_or_stop', {}), runAction(instance, 'start_or_stop', {})]
+  await new Promise((resolve) => { setTimeout(resolve, 20) })
+  equal(instance.apiClient.sent.length, 1)
+  answer()
+  await presses[0]
+  await new Promise((resolve) => { setTimeout(resolve, 20) })
+  equal(instance.apiClient.sent.length, 2)
+  answer()
+  await presses[1]
+})
 
-  test('without a connection it asks the server first', async () => {
-    const { press } = setup({ isConnected: false, live: status({ active_timer: timer('a') }, { running: true }) })
-    equal((await press('start_or_stop')).at(-1)[1], '/action:pause')
-  })
+test('start/stop is one call, also without a connection', async () => {
+  for (const isConnected of [true, false]) {
+    deepEqual(await setup({ isConnected }).press('start_or_stop'), post('toggle-playback'))
+  }
 })
 
 describe('timer', () => {
-  test('the ID wins over the number, and a number finds its ID', async () => {
+  test('the ID wins over the number, and the API finds the number', async () => {
     const { press } = setup()
-    deepEqual(await press('start_timer', { index: '2.1', timer_id: '' }), post('start', { timer_id: 'b' }))
-    deepEqual(await press('start_timer', { index: 1 }), post('start', { timer_id: 'a' }))
+    deepEqual(await press('start_timer', { index: '2.1', timer_id: '' }), post('start', { cue_number: '2.1' }))
+    deepEqual(await press('start_timer', { index: 1 }), post('start', { cue_number: '1' }))
     deepEqual(await press('start_timer', { index: '1', timer_id: ' x ' }), post('start', { timer_id: 'x' }))
-    await rejects(press('start_timer', { index: '7' }), /no timer with the number 7/)
+    await rejects(press('update_timer', { index: '7' }), /no timer with the number 7/)
     await rejects(press('start_timer', { index: ' ', timer_id: '' }), /Set a timer index/)
   })
 
